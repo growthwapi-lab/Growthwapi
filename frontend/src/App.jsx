@@ -1,7 +1,8 @@
 import { useEffect } from 'react'
 import { Routes, Route } from 'react-router-dom'
 import api from './lib/api'
-import LandingPage from './pages/LandingPage'
+// import LandingPage from './pages/LandingPage' // Restore on launch day
+import ComingSoonPage from './pages/ComingSoonPage'
 import LoginPage from './pages/auth/LoginPage'
 import SignupPage from './pages/auth/SignupPage'
 import ForgotPasswordPage from './pages/auth/ForgotPasswordPage'
@@ -35,12 +36,12 @@ function App() {
 
   return (
     <Routes>
-      <Route path="/" element={<LandingPage />} />
-      <Route path="/partner" element={<AffiliateLanding />} />
-      <Route path="/earn" element={<AffiliateLanding />} />
-      <Route path="/affiliate-program" element={<AffiliateLanding />} />
+      <Route path="/" element={<ComingSoonPage />} />
+      <Route path="/partner" element={<ComingSoonPage />} />
+      <Route path="/earn" element={<ComingSoonPage />} />
+      <Route path="/affiliate-program" element={<ComingSoonPage />} />
       <Route path="/login" element={<LoginPage />} />
-      <Route path="/signup" element={<SignupPage />} />
+      <Route path="/signup" element={<ComingSoonPage />} />
       <Route path="/forgot-password" element={<ForgotPasswordPage />} />
       <Route path="/privacy-policy" element={<PrivacyPolicy />} />
       <Route path="/privacy" element={<PrivacyPolicy />} />

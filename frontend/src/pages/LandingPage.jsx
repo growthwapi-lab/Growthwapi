@@ -533,18 +533,6 @@ export default function LandingPage() {
 
       <div className="min-h-screen font-sans text-gray-900 overflow-x-hidden">
 
-        {/* ── LAUNCH ANNOUNCEMENT BANNER ── */}
-        <div className="w-full bg-gradient-to-r from-[#1E3A5F] via-[#1a3356] to-[#1E3A5F] text-white text-center py-2.5 px-4 relative overflow-hidden z-[60]">
-          <div className="absolute inset-0 opacity-10" style={{background: 'repeating-linear-gradient(90deg, transparent, transparent 40px, rgba(249,115,22,0.3) 40px, rgba(249,115,22,0.3) 41px)'}} />
-          <div className="relative max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-4 text-xs sm:text-sm">
-            <span className="font-black text-[#F97316] text-sm sm:text-base">🚀 GRAND LAUNCH: 10 December 2026</span>
-            <span className="hidden sm:inline text-white/40">|</span>
-            <span className="text-white/90 font-medium">Live from <span className="font-bold text-white">1 December</span> · Use code <span className="font-black text-[#F97316] bg-white/10 px-2 py-0.5 rounded-md tracking-wider">LAUNCH50</span> for Flat <span className="font-black text-[#25D366]">50% OFF</span> · Limited Time Only</span>
-            <span className="hidden sm:inline text-white/40">|</span>
-            <span className="text-white/80 font-medium">🏆 <span className="font-bold text-yellow-300">First 10 Founders</span> get a Special Mystery Gift — <span className="italic font-semibold text-yellow-200">To Be Announced on 10 December!</span></span>
-          </div>
-        </div>
-
         {/* ── NAVBAR ── */}
         <nav className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${scrolled ? 'bg-white shadow-[0_2px_20px_rgba(0,0,0,0.08)]' : 'bg-transparent'}`}>
           <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">

@@ -109,12 +109,13 @@ export default function DashboardHome() {
       ]);
 
       const msgs = msgRes.data || [];
+      const sentMsgs = msgs.filter(m => m.direction === 'outbound');
       const contacts = contactRes.data || [];
       const broadcasts = broadcastRes.data || [];
       const wallet = walletRes.data || {};
 
       const newStats = {
-        messages: msgs.length,
+        messages: sentMsgs.length,
         contacts: contacts.length,
         campaigns: broadcasts.length,
         balance: wallet.wallet_balance || 0,

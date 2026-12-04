@@ -862,13 +862,14 @@ router.get('/analytics', auth, async (req, res) => {
 
     if (error) throw error;
 
-    const totalSent = (messages || []).filter(m => m.direction === 'outbound').length;
-    const delivered = (messages || []).filter(m => m.status === 'delivered' || m.status === 'sent' || m.status === 'read').length;
-    const readCount = (messages || []).filter(m => m.status === 'read').length;
+    const outboundMsgs = (messages || []).filter(m => m.direction === 'outbound');
+    const totalSent = outboundMsgs.length;
+    const delivered = outboundMsgs.filter(m => m.status === 'delivered' || m.status === 'sent' || m.status === 'read').length;
+    const readCount = outboundMsgs.filter(m => m.status === 'read').length;
     const inboundReplies = (messages || []).filter(m => m.direction === 'inbound').length;
 
-    const utilityCount = (messages || []).filter(m => m.billing_category === 'utility').length;
-    const marketingCount = (messages || []).filter(m => m.billing_category === 'marketing').length;
+    const utilityCount = outboundMsgs.filter(m => m.billing_category === 'utility').length;
+    const marketingCount = outboundMsgs.filter(m => m.billing_category === 'marketing').length;
 
     res.json({
       totalSent,
@@ -877,7 +878,7 @@ router.get('/analytics', auth, async (req, res) => {
       replyRate: totalSent > 0 ? Math.round((inboundReplies / totalSent) * 100) : 0,
       utilityCount,
       marketingCount,
-      totalMessages: (messages || []).length
+      totalMessages: totalSent
     });
   } catch (error) {
     res.status(500).json({ error: error.message });

@@ -730,6 +730,37 @@ router.post('/webhook', async (req, res) => {
               console.error('Failed to insert incoming message into Supabase:', insErr);
             }
 
+            // Auto-save sender's WhatsApp profile name if not already in Contacts
+            const waProfileName = value.contacts?.[0]?.profile?.name?.trim();
+            if (waProfileName && message.from) {
+              (async () => {
+                try {
+                  const normalizedFrom = String(message.from).replace(/\D/g, '');
+                  const last10 = normalizedFrom.length >= 10 ? normalizedFrom.slice(-10) : normalizedFrom;
+                  const { data: existingContacts } = await supabaseAdmin
+                    .from('contacts')
+                    .select('id, phone')
+                    .eq('user_id', matchedUser.id);
+
+                  const alreadyExists = (existingContacts || []).some(c => {
+                    const p = String(c.phone || '').replace(/\D/g, '');
+                    return p === normalizedFrom || (last10.length === 10 && p.endsWith(last10));
+                  });
+
+                  if (!alreadyExists) {
+                    await supabaseAdmin.from('contacts').insert({
+                      user_id: matchedUser.id,
+                      name: waProfileName,
+                      phone: message.from,
+                      tags: ['WhatsApp'],
+                    });
+                  }
+                } catch (contactErr) {
+                  console.warn('Auto-save contact warning:', contactErr.message);
+                }
+              })();
+            }
+
             // Non-blocking trigger for AI Agent Auto-Reply
             handleIncomingAiReply(matchedUser.id, message, metaPhoneId).catch((err) => {
               console.error('AI Auto-reply background error:', err);
@@ -898,9 +929,14 @@ router.post('/embedded-signup-callback', auth, async (req, res) => {
       .eq('id', user.id)
       .maybeSingle();
 
-    let finalPhoneId = (phone_number_id && String(phone_number_id).trim()) || existingUser?.whatsapp_phone_number_id || null;
-    let finalWabaId = (waba_id && String(waba_id).trim()) || existingUser?.whatsapp_waba_id || null;
-    let displayPhoneNumber = existingUser?.whatsapp_display_phone || '';
+    const incomingPhoneId = (phone_number_id && String(phone_number_id).trim()) || null;
+    const incomingWabaId = (waba_id && String(waba_id).trim()) || null;
+    const phoneIdChanged = Boolean(incomingPhoneId && incomingPhoneId !== existingUser?.whatsapp_phone_number_id);
+
+    let finalPhoneId = incomingPhoneId || existingUser?.whatsapp_phone_number_id || null;
+    let finalWabaId = incomingWabaId || existingUser?.whatsapp_waba_id || null;
+    // Never keep stale old display phone when a new Phone Number ID is connected
+    let displayPhoneNumber = phoneIdChanged ? '' : (existingUser?.whatsapp_display_phone || '');
     let userToken = null;
 
     // 2. Exchange code for user access token if code was returned
@@ -908,7 +944,7 @@ router.post('/embedded-signup-callback', auth, async (req, res) => {
       try {
         const tokenRes = await axios.get('https://graph.facebook.com/v18.0/oauth/access_token', {
           params: {
-            client_id: process.env.WHATSAPP_APP_ID || '1628000222058652',
+            client_id: process.env.WHATSAPP_APP_ID || '1206845112011971',
             client_secret: process.env.WHATSAPP_APP_SECRET || '',
             code: code,
           }
@@ -970,12 +1006,14 @@ router.post('/embedded-signup-callback', auth, async (req, res) => {
       updated_at: new Date().toISOString(),
     };
 
-    // First attempt includes display phone; fallback without it
+    // First attempt includes display phone (explicitly clear stale phone if phone ID changed); fallback without it
     let updatedUser;
     {
       const firstPayload = displayPhoneNumber
         ? { ...updatePayload, whatsapp_display_phone: displayPhoneNumber }
-        : updatePayload;
+        : phoneIdChanged
+          ? { ...updatePayload, whatsapp_display_phone: null }
+          : updatePayload;
 
       const { data, error } = await supabaseAdmin
         .from('users')
@@ -984,7 +1022,7 @@ router.post('/embedded-signup-callback', auth, async (req, res) => {
         .select()
         .single();
 
-      if (error && displayPhoneNumber) {
+      if (error && (displayPhoneNumber || phoneIdChanged)) {
         // Retry without the optional column
         console.warn('Retrying update without whatsapp_display_phone:', error.message);
         const { data: data2, error: error2 } = await supabaseAdmin

@@ -140,6 +140,40 @@ router.post('/bulk', auth, async (req, res) => {
   }
 });
 
+// Update an existing contact (preserves existing tags/notes unless explicitly provided)
+router.patch('/:id', auth, async (req, res) => {
+  const { name, tags, notes } = req.body;
+  if (!name || !name.trim()) {
+    return res.status(400).json({ error: 'Contact name is required' });
+  }
+
+  try {
+    const updatePayload = { name: name.trim() };
+    if (tags !== undefined) {
+      updatePayload.tags = Array.isArray(tags)
+        ? tags
+        : (typeof tags === 'string' && tags.trim() ? tags.split(',').map(t => t.trim()) : []);
+    }
+    if (notes !== undefined) {
+      updatePayload.notes = notes || null;
+    }
+
+    const { data, error } = await supabaseAdmin
+      .from('contacts')
+      .update(updatePayload)
+      .eq('id', req.params.id)
+      .eq('user_id', req.user.id)
+      .select()
+      .single();
+
+    if (error) throw error;
+    res.json(data);
+  } catch (error) {
+    console.error('Update contact error:', error);
+    res.status(500).json({ error: error.message || 'Failed to update contact' });
+  }
+});
+
 // Delete a contact
 router.delete('/:id', auth, async (req, res) => {
   try {

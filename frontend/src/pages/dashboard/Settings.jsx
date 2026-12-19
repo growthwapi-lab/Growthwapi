@@ -86,13 +86,18 @@ export default function Settings() {
       toast.success('✅ WhatsApp credentials saved successfully!')
       // Update local state immediately so UI switches to "Connected"
       const saved = {
-        phone_number_id: waEdit.phone_number_id.trim(),
-        waba_id: waEdit.waba_id.trim(),
+        phone_number_id: res.data?.user?.whatsapp_phone_number_id || waEdit.phone_number_id.trim(),
+        waba_id: res.data?.user?.whatsapp_waba_id || waEdit.waba_id.trim(),
         display_phone: res.data?.user?.whatsapp_display_phone || '',
       }
       setWaSaved(saved)
       setWaConnected(true)
       setEditingWa(false)
+      if (res.data?.user) {
+        try { localStorage.setItem('gw_cached_profile', JSON.stringify(res.data.user)) } catch {}
+      } else {
+        try { localStorage.removeItem('gw_cached_profile') } catch {}
+      }
     } catch (err) {
       toast.error(err.response?.data?.error || 'Failed to save WhatsApp credentials')
     } finally {
@@ -112,6 +117,7 @@ export default function Settings() {
       setWaEdit({ phone_number_id: '', waba_id: '' })
       setWaConnected(false)
       setEditingWa(false)
+      try { localStorage.removeItem('gw_cached_profile') } catch {}
       toast.success('WhatsApp account disconnected.')
     } catch (err) {
       toast.error('Failed to disconnect. Please try again.')

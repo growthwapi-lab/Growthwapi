@@ -309,17 +309,53 @@ router.patch('/clients/:id/whatsapp', async (req, res) => {
     const { id } = req.params;
     const { phone_number_id, waba_id, display_phone } = req.body;
 
-    const { error } = await supabaseAdmin
+    const { data: existingClient } = await supabaseAdmin
+      .from('users')
+      .select('whatsapp_phone_number_id, whatsapp_display_phone, whatsapp_access_token')
+      .eq('id', id)
+      .maybeSingle();
+
+    const newPhoneId = phone_number_id?.trim() || null;
+    const newWabaId = waba_id?.trim() || null;
+    const phoneIdChanged = Boolean(newPhoneId && newPhoneId !== existingClient?.whatsapp_phone_number_id);
+    const trimmedDisplay = display_phone?.trim() || null;
+    let finalDisplayPhone = trimmedDisplay;
+
+    // If phone_number_id changed and display_phone was left blank or unchanged from the old number, auto-fetch from Meta
+    if (newPhoneId && (!trimmedDisplay || (phoneIdChanged && trimmedDisplay === existingClient?.whatsapp_display_phone))) {
+      const tokenToUse = existingClient?.whatsapp_access_token || process.env.WHATSAPP_ACCESS_TOKEN;
+      let fetchedPhone = null;
+      if (tokenToUse) {
+        try {
+          const metaRes = await axios.get(`https://graph.facebook.com/v18.0/${newPhoneId}`, {
+            headers: { Authorization: `Bearer ${tokenToUse}` }
+          });
+          fetchedPhone = metaRes.data?.display_phone_number || null;
+        } catch (metaErr) {
+          console.warn('Admin WhatsApp display phone auto-fetch warning:', metaErr.response?.data?.error?.message || metaErr.message);
+        }
+      }
+      if (fetchedPhone) {
+        finalDisplayPhone = fetchedPhone;
+      } else if (phoneIdChanged) {
+        finalDisplayPhone = null;
+      }
+    }
+
+    const { data: updatedUser, error } = await supabaseAdmin
       .from('users')
       .update({
-        whatsapp_phone_number_id: phone_number_id?.trim() || null,
-        whatsapp_waba_id: waba_id?.trim() || null,
-        whatsapp_display_phone: display_phone?.trim() || null
+        whatsapp_phone_number_id: newPhoneId,
+        whatsapp_waba_id: newWabaId,
+        whatsapp_display_phone: finalDisplayPhone,
+        updated_at: new Date().toISOString()
       })
-      .eq('id', id);
+      .eq('id', id)
+      .select()
+      .single();
 
     if (error) throw error;
-    res.json({ success: true, message: 'WhatsApp configuration updated for client.' });
+    res.json({ success: true, message: 'WhatsApp configuration updated for client.', user: updatedUser });
   } catch (error) {
     console.error('Admin WhatsApp update error:', error);
     res.status(500).json({ error: error.message });

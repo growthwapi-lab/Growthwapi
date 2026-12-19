@@ -16,7 +16,9 @@ import {
   Trash2,
   CheckSquare,
   Square,
-  ArrowLeft
+  ArrowLeft,
+  Pencil,
+  UserPlus
 } from 'lucide-react'
 import api from '../../lib/api'
 import toast from 'react-hot-toast'
@@ -108,31 +110,64 @@ function formatBubbleTime(dateStr) {
   return `${date.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: '2-digit' })}, ${timeStr}`
 }
 
-function groupMessagesToConversations(msgList) {
+// Normalize phone to digits-only for reliable contact matching across +91 / 91 / 10-digit formats
+function normalizePhoneDigits(phone) {
+  return String(phone || '').replace(/\D/g, '')
+}
+
+function buildContactLookup(contactsList) {
+  const exactMap = {}
+  const last10Map = {}
+  ;(contactsList || []).forEach((c) => {
+    const digits = normalizePhoneDigits(c.phone)
+    if (!digits) return
+    exactMap[digits] = c
+    if (digits.length >= 10) {
+      last10Map[digits.slice(-10)] = c
+    }
+  })
+  return { exactMap, last10Map }
+}
+
+function findContactForPhone(phone, lookup) {
+  const digits = normalizePhoneDigits(phone)
+  if (!digits || !lookup) return null
+  if (lookup.exactMap[digits]) return lookup.exactMap[digits]
+  if (digits.length >= 10 && lookup.last10Map[digits.slice(-10)]) {
+    return lookup.last10Map[digits.slice(-10)]
+  }
+  return null
+}
+
+function groupMessagesToConversations(msgList, contactsList = []) {
   const grouped = {}
+  const lookup = buildContactLookup(contactsList)
   msgList.forEach((m) => {
     const phone = m.direction === 'outbound' ? m.to_number : m.from_number
     if (!phone) return
+    const matchedContact = findContactForPhone(phone, lookup)
     const getSnippet = () => {
       let c = m.content
       if (typeof c === 'string') {
         try { c = JSON.parse(c) } catch {}
       }
-      if (typeof c === 'string') return c
+      if (c?.image || m.message_type === 'image') return '📷 Photo'
+      if (c?.document || m.message_type === 'document') return '📄 Document'
+      if (c?.audio || m.message_type === 'audio' || m.message_type === 'voice') return '🎵 Voice / Audio'
+      if (c?.video || m.message_type === 'video') return '🎥 Video'
       if (c?.text?.body) return c.text.body
       if (c?.body) return c.body
-      if (c?.image) return '📷 Photo'
-      if (c?.document) return '📄 Document'
-      if (c?.audio) return '🎵 Audio'
-      if (c?.video) return '🎥 Video'
       if (c?.template?.name) return `📋 ${c.template.name}`
-      return typeof m.content === 'string' ? m.content : 'Message'
+      if (typeof c === 'string') return c
+      return 'Message'
     }
 
     if (!grouped[phone]) {
       grouped[phone] = {
         id: phone,
-        name: phone,
+        name: matchedContact?.name || phone,
+        hasSavedName: Boolean(matchedContact?.name),
+        contactId: matchedContact?.id || null,
         phone,
         lastMessage: getSnippet(),
         time: formatConversationTime(m.sent_at),
@@ -153,9 +188,13 @@ export default function Inbox() {
   const cachedMsgs = (() => {
     try { return JSON.parse(localStorage.getItem('gw_cached_messages') || '[]') } catch { return [] }
   })()
-  const initialConvs = groupMessagesToConversations(cachedMsgs)
+  const cachedContacts = (() => {
+    try { return JSON.parse(localStorage.getItem('gw_cached_contacts') || '[]') } catch { return [] }
+  })()
+  const initialConvs = groupMessagesToConversations(cachedMsgs, cachedContacts)
 
   const [messages, setMessages] = useState(cachedMsgs)
+  const [contacts, setContacts] = useState(cachedContacts)
   const [conversations, setConversations] = useState(initialConvs)
   const [activeConv, setActiveConv] = useState(initialConvs.length > 0 && typeof window !== 'undefined' && window.innerWidth >= 768 ? initialConvs[0] : null)
   const [newMessage, setNewMessage] = useState('')
@@ -164,12 +203,18 @@ export default function Inbox() {
   const [sending, setSending] = useState(false)
   const [resolving, setResolving] = useState(false)
 
+  // Inline Save / Rename Contact Name state
+  const [editingName, setEditingName] = useState(false)
+  const [nameInput, setNameInput] = useState('')
+  const [savingName, setSavingName] = useState(false)
+
   // Multi-message select mode
   const [isSelectMode, setIsSelectMode] = useState(false)
   const [selectedMsgIds, setSelectedMsgIds] = useState(new Set())
   const [deletingBatch, setDeletingBatch] = useState(false)
 
   const activeConvIdRef = useRef(null)
+  const contactsRef = useRef(cachedContacts)
   const messagesEndRef = useRef(null)
   const fileInputRef = useRef(null)
 
@@ -177,9 +222,26 @@ export default function Inbox() {
     activeConvIdRef.current = activeConv?.id || null
   }, [activeConv])
 
+  useEffect(() => {
+    contactsRef.current = contacts
+  }, [contacts])
+
   const scrollToBottom = (smooth = true) => {
     if (messagesEndRef.current) {
       messagesEndRef.current.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto' })
+    }
+  }
+
+  const fetchContacts = async () => {
+    try {
+      const res = await api.get('/api/contacts')
+      const list = res.data || []
+      setContacts(list)
+      contactsRef.current = list
+      try { localStorage.setItem('gw_cached_contacts', JSON.stringify(list)) } catch {}
+      return list
+    } catch {
+      return contactsRef.current
     }
   }
 
@@ -196,55 +258,22 @@ export default function Inbox() {
       scrollToBottom(false)
       setSelectedMsgIds(new Set())
       setIsSelectMode(false)
+      setEditingName(false)
+      setNameInput(activeConv.hasSavedName ? activeConv.name : '')
     }
   }, [activeConv?.id])
 
   const fetchMessages = async (isSilent = false) => {
     if (!isSilent) setLoading(true)
     try {
-      const res = await api.get('/api/whatsapp/messages')
-      const msgList = res.data || []
+      const [msgRes, freshContacts] = await Promise.all([
+        api.get('/api/whatsapp/messages'),
+        isSilent ? Promise.resolve(contactsRef.current) : fetchContacts(),
+      ])
+      const msgList = msgRes.data || []
       setMessages(msgList)
 
-      // Group by contact phone number
-      const grouped = {}
-      msgList.forEach((m) => {
-        const phone = m.direction === 'outbound' ? m.to_number : m.from_number
-        const getSnippet = () => {
-          let c = m.content
-          if (typeof c === 'string') {
-            try { c = JSON.parse(c) } catch (e) {}
-          }
-          if (c?.image || m.message_type === 'image') return '📷 Photo'
-          if (c?.document || m.message_type === 'document') return '📄 Document'
-          if (c?.audio || m.message_type === 'audio' || m.message_type === 'voice') return '🎵 Voice / Audio'
-          if (c?.video || m.message_type === 'video') return '🎥 Video'
-          if (c?.text?.body) return c.text.body
-          if (c?.body) return c.body
-          if (c?.template?.name) return `📋 ${c.template.name}`
-          if (typeof c === 'string') return c
-          return 'Message'
-        }
-
-        if (!grouped[phone]) {
-          grouped[phone] = {
-            id: phone,
-            phone: phone,
-            name: phone,
-            lastMessage: getSnippet(),
-            time: formatConversationTime(m.sent_at),
-            sent_at: m.sent_at,
-            needsHuman: false,
-            messages: [],
-          }
-        }
-        if (m.needs_human) {
-          grouped[phone].needsHuman = true
-        }
-        grouped[phone].messages.push(m)
-      })
-
-      const convList = Object.values(grouped).sort((a, b) => new Date(b.sent_at) - new Date(a.sent_at))
+      const convList = groupMessagesToConversations(msgList, freshContacts)
       setConversations(convList)
       try { localStorage.setItem('gw_cached_messages', JSON.stringify(msgList.slice(0, 100))) } catch {}
 
@@ -384,6 +413,54 @@ export default function Inbox() {
     } finally {
       setSending(false)
       fetchMessages(true)
+    }
+  }
+
+  const handleSaveContactName = async (e) => {
+    e?.preventDefault()
+    if (!activeConv || savingName) return
+    const trimmed = nameInput.trim()
+    if (!trimmed) {
+      toast.error('Please enter a name.')
+      return
+    }
+    setSavingName(true)
+    try {
+      let savedContact
+      if (activeConv.contactId) {
+        const res = await api.patch(`/api/contacts/${activeConv.contactId}`, { name: trimmed })
+        savedContact = res.data
+      } else {
+        const res = await api.post('/api/contacts', { name: trimmed, phone: activeConv.phone })
+        savedContact = res.data
+      }
+
+      const updatedContacts = activeConv.contactId
+        ? contactsRef.current.map((c) => (c.id === savedContact.id ? savedContact : c))
+        : [savedContact, ...contactsRef.current.filter((c) => c.id !== savedContact.id)]
+
+      setContacts(updatedContacts)
+      contactsRef.current = updatedContacts
+      try { localStorage.setItem('gw_cached_contacts', JSON.stringify(updatedContacts)) } catch {}
+
+      setConversations((prev) =>
+        prev.map((conv) =>
+          conv.id === activeConv.id
+            ? { ...conv, name: savedContact.name, hasSavedName: true, contactId: savedContact.id }
+            : conv
+        )
+      )
+      setActiveConv((prev) =>
+        prev && prev.id === activeConv.id
+          ? { ...prev, name: savedContact.name, hasSavedName: true, contactId: savedContact.id }
+          : prev
+      )
+      setEditingName(false)
+      toast.success(`Saved as "${savedContact.name}"`)
+    } catch (err) {
+      toast.error(err.response?.data?.error || 'Failed to save contact name')
+    } finally {
+      setSavingName(false)
     }
   }
 
@@ -643,9 +720,14 @@ export default function Inbox() {
                 }`}
               >
                 <div className="flex justify-between items-start mb-1">
-                  <h3 className="font-semibold text-brand-dark truncate flex items-center gap-1.5 text-sm">
-                    {conv.name}
-                  </h3>
+                  <div className="min-w-0 pr-1">
+                    <h3 className="font-semibold text-brand-dark truncate flex items-center gap-1.5 text-sm">
+                      {conv.name}
+                    </h3>
+                    {conv.hasSavedName && (
+                      <p className="text-[10px] text-gray-400 font-mono truncate">{conv.phone}</p>
+                    )}
+                  </div>
                   <span className="text-[11px] text-gray-400 whitespace-nowrap ml-2">{conv.time}</span>
                 </div>
                 <p className="text-xs text-gray-500 truncate">{conv.lastMessage}</p>
@@ -734,18 +816,71 @@ export default function Inbox() {
                   </button>
 
                   <div className="w-9 h-9 sm:w-10 sm:h-10 bg-brand-blue rounded-full flex items-center justify-center text-white font-bold shrink-0">
-                    <User size={18} />
+                    {activeConv.hasSavedName ? (
+                      <span className="text-sm uppercase">{activeConv.name.trim().charAt(0)}</span>
+                    ) : (
+                      <User size={18} />
+                    )}
                   </div>
                   <div className="min-w-0">
-                    <div className="flex items-center gap-1.5">
-                      <h3 className="font-bold text-brand-dark text-sm truncate">{activeConv.name}</h3>
-                      {activeConv.needsHuman && (
-                        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-red-100 text-red-700 border border-red-200 shrink-0">
-                          <AlertCircle className="w-3 h-3" />
-                          <span className="hidden sm:inline">Needs Human</span>
-                        </span>
-                      )}
-                    </div>
+                    {editingName ? (
+                      <form onSubmit={handleSaveContactName} className="flex items-center gap-1.5">
+                        <input
+                          type="text"
+                          value={nameInput}
+                          onChange={(e) => setNameInput(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Escape') {
+                              setEditingName(false)
+                              setNameInput(activeConv.hasSavedName ? activeConv.name : '')
+                            }
+                          }}
+                          placeholder="Enter contact name..."
+                          className="px-2 py-1 text-xs border border-brand-blue rounded-lg outline-none focus:ring-2 focus:ring-brand-blue/30 w-36 sm:w-48"
+                          autoFocus
+                        />
+                        <button
+                          type="submit"
+                          disabled={savingName}
+                          className="p-1 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 disabled:opacity-50"
+                          title="Save Name"
+                        >
+                          <Check className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditingName(false)
+                            setNameInput(activeConv.hasSavedName ? activeConv.name : '')
+                          }}
+                          className="p-1 text-gray-500 hover:bg-gray-100 rounded-lg"
+                          title="Cancel"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                      </form>
+                    ) : (
+                      <div className="flex items-center gap-1.5">
+                        <h3 className="font-bold text-brand-dark text-sm truncate">{activeConv.name}</h3>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setNameInput(activeConv.hasSavedName ? activeConv.name : '')
+                            setEditingName(true)
+                          }}
+                          className="p-1 text-gray-400 hover:text-brand-blue hover:bg-blue-50 rounded-md transition-colors shrink-0"
+                          title={activeConv.hasSavedName ? 'Edit contact name' : 'Save contact name'}
+                        >
+                          {activeConv.hasSavedName ? <Pencil className="w-3.5 h-3.5" /> : <UserPlus className="w-3.5 h-3.5" />}
+                        </button>
+                        {activeConv.needsHuman && (
+                          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-red-100 text-red-700 border border-red-200 shrink-0">
+                            <AlertCircle className="w-3 h-3" />
+                            <span className="hidden sm:inline">Needs Human</span>
+                          </span>
+                        )}
+                      </div>
+                    )}
                     <p className="text-xs text-gray-400 font-mono truncate">{activeConv.phone}</p>
                   </div>
                 </div>

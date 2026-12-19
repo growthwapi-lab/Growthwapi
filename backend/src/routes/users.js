@@ -144,33 +144,41 @@ router.get('/whatsapp-config', auth, async (req, res) => {
 
 // PUT WhatsApp Business Configuration (Manual connection or disconnect)
 router.put('/whatsapp-config', auth, async (req, res) => {
-  const { phone_number_id, waba_id } = req.body;
+  const { phone_number_id, waba_id, display_phone } = req.body;
   // Allow empty strings to disconnect; but if one is provided the other must be too
   const isDisconnect = !phone_number_id && !waba_id;
   if (!isDisconnect && (!phone_number_id || !waba_id)) {
     return res.status(400).json({ error: 'Both Phone Number ID and WABA ID are required.' });
   }
   try {
-    await getOrCreateUser(req.user);
+    const existingUser = await getOrCreateUser(req.user);
+    const trimmedPhoneId = (phone_number_id && phone_number_id.trim()) || null;
+    const trimmedWabaId = (waba_id && waba_id.trim()) || null;
+    const phoneIdChanged = Boolean(trimmedPhoneId && trimmedPhoneId !== existingUser?.whatsapp_phone_number_id);
 
     // Auto-fetch the actual display phone number from Meta Graph API if phone_number_id is provided
-    let displayPhone = null;
-    if (phone_number_id && phone_number_id.trim()) {
-      try {
-        const metaRes = await axios.get(`https://graph.facebook.com/v18.0/${phone_number_id.trim()}`, {
-          headers: { Authorization: `Bearer ${process.env.WHATSAPP_ACCESS_TOKEN}` }
-        });
-        displayPhone = metaRes.data?.display_phone_number || null;
-      } catch (err) {
-        console.warn('Could not auto-fetch display phone number from Meta:', err.response?.data?.error?.message || err.message);
+    let displayPhone = (typeof display_phone === 'string' && display_phone.trim()) ? display_phone.trim() : null;
+    if (trimmedPhoneId && !displayPhone) {
+      const tokenToUse = existingUser?.whatsapp_access_token || process.env.WHATSAPP_ACCESS_TOKEN;
+      if (tokenToUse) {
+        try {
+          const metaRes = await axios.get(`https://graph.facebook.com/v18.0/${trimmedPhoneId}`, {
+            headers: { Authorization: `Bearer ${tokenToUse}` }
+          });
+          displayPhone = metaRes.data?.display_phone_number || null;
+        } catch (err) {
+          console.warn('Could not auto-fetch display phone number from Meta:', err.response?.data?.error?.message || err.message);
+        }
       }
     }
 
-    // Build update object - null clears the value (for disconnect)
+    // Build update object - null clears stale value on disconnect OR when phone_number_id changed and Meta lookup failed
     const updatePayload = {
-      whatsapp_phone_number_id: (phone_number_id && phone_number_id.trim()) ? phone_number_id.trim() : null,
-      whatsapp_waba_id: (waba_id && waba_id.trim()) ? waba_id.trim() : null,
-      ...(displayPhone !== null ? { whatsapp_display_phone: displayPhone } : (isDisconnect ? { whatsapp_display_phone: null } : {})),
+      whatsapp_phone_number_id: trimmedPhoneId,
+      whatsapp_waba_id: trimmedWabaId,
+      ...(displayPhone !== null
+        ? { whatsapp_display_phone: displayPhone }
+        : (isDisconnect || phoneIdChanged ? { whatsapp_display_phone: null } : {})),
       updated_at: new Date().toISOString()
     };
 

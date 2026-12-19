@@ -10,6 +10,16 @@ import api from '../../lib/api'
 import toast from 'react-hot-toast'
 import { supabase } from '../../lib/supabase'
 
+const SectionCard = ({ title, icon: Icon, color, children }) => (
+  <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-6">
+    <h2 className="font-bold text-brand-dark mb-5 flex items-center gap-2">
+      <Icon size={18} className={color} />
+      {title}
+    </h2>
+    {children}
+  </div>
+)
+
 export default function Settings() {
   const { user } = useAuth()
 
@@ -191,16 +201,6 @@ export default function Settings() {
     }
   }
 
-  const SectionCard = ({ title, icon: Icon, color, children }) => (
-    <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-6">
-      <h2 className="font-bold text-brand-dark mb-5 flex items-center gap-2">
-        <Icon size={18} className={color} />
-        {title}
-      </h2>
-      {children}
-    </div>
-  )
-
   const inputCls = "w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand-blue focus:border-transparent outline-none"
   const readonlyCls = "w-full px-4 py-2.5 border border-gray-200 rounded-lg bg-gray-50 text-gray-500 cursor-not-allowed"
 
@@ -281,21 +281,31 @@ export default function Settings() {
               <div className="flex items-center gap-2">
                 <span className="font-bold text-brand-dark text-base">{activePlan.plan}</span>
                 <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${
-                  activePlan.isPaid ? 'bg-green-100 text-green-700' : 'bg-purple-100 text-purple-700'
+                  activePlan.isAdmin
+                    ? 'bg-amber-100 text-amber-800 border border-amber-300'
+                    : activePlan.isPaid
+                      ? 'bg-green-100 text-green-700'
+                      : 'bg-purple-100 text-purple-700'
                 }`}>
-                  {activePlan.status}
+                  {activePlan.isAdmin ? 'Lifetime PRO' : activePlan.status}
                 </span>
               </div>
               <p className="text-xs text-gray-500 mt-1">
-                {activePlan.isPaid ? `₹${activePlan.price.toLocaleString()}/month` : '4-Day Free Trial'} • {activePlan.daysRemaining} days remaining
+                {activePlan.isAdmin
+                  ? 'Lifetime Access — Growthwapi Admin Account (Permanently Paid PRO)'
+                  : activePlan.isPaid
+                    ? `₹${activePlan.price.toLocaleString()}/month • ${activePlan.daysRemaining} days remaining`
+                    : `Free Trial • ${activePlan.daysRemaining} days remaining`}
               </p>
             </div>
-            <Link
-              to="/dashboard/wallet"
-              className="bg-brand-orange text-white text-xs font-bold px-4 py-2 rounded-lg hover:bg-orange-600 transition-colors shadow-sm"
-            >
-              Upgrade / Manage Plan
-            </Link>
+            {!activePlan.isAdmin && (
+              <Link
+                to="/dashboard/wallet"
+                className="bg-brand-orange text-white text-xs font-bold px-4 py-2 rounded-lg hover:bg-orange-600 transition-colors shadow-sm"
+              >
+                Upgrade / Manage Plan
+              </Link>
+            )}
           </div>
         ) : (
           <p className="text-sm text-gray-500">Loading plan details...</p>

@@ -398,6 +398,135 @@ router.get('/templates', auth, async (req, res) => {
   }
 });
 
+// Helper to build Meta template components & submit to a user's own WABA
+async function submitTemplateToMeta({ waConfig, userId, templateData }) {
+  const { name, category, language, header_type, header_content, body_text, footer_text, buttons } = templateData;
+  const formattedName = String(name || '').trim().toLowerCase().replace(/[^a-z0-9_]/g, '_');
+  if (!formattedName || !/^[a-z0-9_]+$/.test(formattedName)) {
+    const err = new Error('Template name can only contain lowercase letters, numbers, and underscores.');
+    err.statusCode = 400;
+    throw err;
+  }
+
+  const wabaId = waConfig.wabaId;
+  const metaUrl = `https://graph.facebook.com/v20.0/${wabaId}/message_templates`;
+  const components = [];
+
+  // Header
+  if (header_type && header_type !== 'none') {
+    if (header_type === 'text') {
+      const hText = String(header_content || '').trim();
+      if (hText) {
+        const headerComp = { type: 'HEADER', format: 'TEXT', text: hText };
+        const headerVars = [...hText.matchAll(/\{\{(\d+)\}\}/g)];
+        if (headerVars.length > 0) {
+          headerComp.example = {
+            header_text: headerVars.map((m) => `Sample${m[1]}`)
+          };
+        }
+        components.push(headerComp);
+      }
+    } else {
+      const sampleMediaUrl = header_content || 'https://images.unsplash.com/photo-1579546929518-9e396f3cc809';
+      components.push({
+        type: 'HEADER',
+        format: header_type.toUpperCase(), // IMAGE, VIDEO, DOCUMENT
+        example: {
+          header_handle: [sampleMediaUrl]
+        }
+      });
+    }
+  }
+
+  // Body (automatically attach example.body_text when {{1}}, {{2}} variables exist — required by Meta)
+  const cleanBody = String(body_text || '').trim();
+  const bodyComp = {
+    type: 'BODY',
+    text: cleanBody
+  };
+  const bodyVarNums = [...new Set([...cleanBody.matchAll(/\{\{(\d+)\}\}/g)].map((m) => Number(m[1])))].sort((a, b) => a - b);
+  if (bodyVarNums.length > 0) {
+    bodyComp.example = {
+      body_text: [bodyVarNums.map((num) => `Sample Value ${num}`)]
+    };
+  }
+  components.push(bodyComp);
+
+  // Footer
+  if (footer_text && String(footer_text).trim()) {
+    components.push({
+      type: 'FOOTER',
+      text: String(footer_text).trim()
+    });
+  }
+
+  // Buttons
+  if (buttons && Array.isArray(buttons) && buttons.length > 0) {
+    const formattedButtons = buttons.map((b) => {
+      if (b.type === 'QUICK_REPLY') {
+        return { type: 'QUICK_REPLY', text: b.text };
+      } else if (b.type === 'URL') {
+        return { type: 'URL', text: b.text, url: b.url };
+      } else if (b.type === 'PHONE_NUMBER') {
+        return { type: 'PHONE_NUMBER', text: b.text, phone_number: b.phone_number };
+      }
+      return b;
+    });
+    components.push({
+      type: 'BUTTONS',
+      buttons: formattedButtons
+    });
+  }
+
+  const payload = {
+    name: formattedName,
+    category: String(category || 'MARKETING').toUpperCase(),
+    language: language || 'en_US',
+    components
+  };
+
+  // Call Meta API using THIS user's resolved access token (falls back to env token only for admin/shared)
+  const metaRes = await axios.post(metaUrl, payload, {
+    headers: {
+      Authorization: `Bearer ${waConfig.accessToken}`,
+      'Content-Type': 'application/json'
+    }
+  });
+
+  const metaTemplateId = metaRes.data.id;
+  const metaStatus = metaRes.data.status || 'PENDING';
+
+  // Store or Upsert into Supabase templates table
+  const templateRecord = {
+    user_id: userId,
+    name: formattedName,
+    category: payload.category,
+    language: payload.language,
+    header_type: header_type || 'none',
+    header_content: header_content || null,
+    body_text: cleanBody,
+    footer_text: footer_text ? String(footer_text).trim() : null,
+    buttons: Array.isArray(buttons) ? buttons : [],
+    meta_template_id: metaTemplateId,
+    status: metaStatus,
+    rejection_reason: null,
+    created_at: new Date().toISOString(),
+    updated_at: new Date().toISOString()
+  };
+
+  const { data: savedTemplate, error: dbError } = await supabaseAdmin
+    .from('templates')
+    .upsert(templateRecord, { onConflict: 'user_id, name' })
+    .select()
+    .maybeSingle();
+
+  if (dbError) {
+    console.warn('Database save warning (template submitted to Meta):', dbError.message);
+  }
+
+  return savedTemplate || templateRecord;
+}
+
 // 2. CREATE Template and Submit to Meta Graph API
 router.post('/templates', auth, async (req, res) => {
   const { name, category, language, header_type, header_content, body_text, footer_text, buttons } = req.body;
@@ -406,130 +535,111 @@ router.post('/templates', auth, async (req, res) => {
     return res.status(400).json({ error: 'Template name, category, and body text are required.' });
   }
 
-  // Validate name format: lowercase letters, numbers, underscores only
-  const formattedName = name.trim().toLowerCase().replace(/[^a-z0-9_]/g, '_');
-  if (!/^[a-z0-9_]+$/.test(formattedName)) {
-    return res.status(400).json({ error: 'Template name can only contain lowercase letters, numbers, and underscores.' });
-  }
-
   try {
     const waConfig = await getUserWhatsAppConfig(req.user.id, req.user.email);
     if (!waConfig.isConnected || !waConfig.wabaId) {
       return res.status(400).json({ error: 'Please connect your WhatsApp Business Account (WABA) before creating templates.' });
     }
-    const wabaId = waConfig.wabaId;
-    const metaUrl = `https://graph.facebook.com/v20.0/${wabaId}/message_templates`;
 
-    // Construct Meta components array
-    const components = [];
-
-    // Header
-    if (header_type && header_type !== 'none') {
-      if (header_type === 'text') {
-        components.push({
-          type: 'HEADER',
-          format: 'TEXT',
-          text: header_content || ''
-        });
-      } else {
-        const sampleMediaUrl = header_content || 'https://images.unsplash.com/photo-1579546929518-9e396f3cc809';
-        components.push({
-          type: 'HEADER',
-          format: header_type.toUpperCase(), // IMAGE, VIDEO, DOCUMENT
-          example: {
-            header_handle: [sampleMediaUrl]
-          }
-        });
-      }
-    }
-
-    // Body
-    components.push({
-      type: 'BODY',
-      text: body_text
+    const savedTemplate = await submitTemplateToMeta({
+      waConfig,
+      userId: req.user.id,
+      templateData: { name, category, language, header_type, header_content, body_text, footer_text, buttons }
     });
-
-    // Footer
-    if (footer_text && footer_text.trim()) {
-      components.push({
-        type: 'FOOTER',
-        text: footer_text.trim()
-      });
-    }
-
-    // Buttons
-    if (buttons && Array.isArray(buttons) && buttons.length > 0) {
-      const formattedButtons = buttons.map(b => {
-        if (b.type === 'QUICK_REPLY') {
-          return { type: 'QUICK_REPLY', text: b.text };
-        } else if (b.type === 'URL') {
-          return { type: 'URL', text: b.text, url: b.url };
-        } else if (b.type === 'PHONE_NUMBER') {
-          return { type: 'PHONE_NUMBER', text: b.text, phone_number: b.phone_number };
-        }
-        return b;
-      });
-      components.push({
-        type: 'BUTTONS',
-        buttons: formattedButtons
-      });
-    }
-
-    const payload = {
-      name: formattedName,
-      category: category.toUpperCase(),
-      language: language || 'en_US',
-      components: components
-    };
-
-    // Call Meta API
-    const metaRes = await axios.post(metaUrl, payload, {
-      headers: {
-        Authorization: `Bearer ${process.env.WHATSAPP_ACCESS_TOKEN}`,
-        'Content-Type': 'application/json'
-      }
-    });
-
-    const metaTemplateId = metaRes.data.id;
-    const metaStatus = metaRes.data.status || 'PENDING';
-
-    // Store or Upsert into Supabase templates table
-    const templateRecord = {
-      user_id: req.user.id,
-      name: formattedName,
-      category: category.toUpperCase(),
-      language: language || 'en_US',
-      header_type: header_type || 'none',
-      header_content: header_content || null,
-      body_text,
-      footer_text: footer_text || null,
-      buttons: buttons || [],
-      meta_template_id: metaTemplateId,
-      status: metaStatus,
-      rejection_reason: null,
-      created_at: new Date().toISOString(),
-      updated_at: new Date().toISOString()
-    };
-
-    const { data: savedTemplate, error: dbError } = await supabaseAdmin
-      .from('templates')
-      .upsert(templateRecord, { onConflict: 'user_id, name' })
-      .select()
-      .maybeSingle();
-
-    if (dbError) {
-      console.warn('Database save warning (template submitted to Meta):', dbError.message);
-    }
 
     res.json({
       success: true,
       message: '🎉 Template submitted to Meta for approval!',
-      template: savedTemplate || templateRecord
+      template: savedTemplate
     });
   } catch (error) {
     const metaErr = error.response?.data?.error?.message || error.message;
     console.error('Create template Meta error:', error.response?.data || error.message);
-    res.status(400).json({ error: `Meta Error: ${metaErr}` });
+    res.status(error.statusCode || 400).json({ error: `Meta Error: ${metaErr}` });
+  }
+});
+
+// 2b. GET Ready-to-Use Template Library (Active master templates managed by Super Admin)
+router.get('/template-library', auth, async (req, res) => {
+  try {
+    const { data: library, error } = await supabaseAdmin
+      .from('template_library')
+      .select('*')
+      .eq('is_active', true)
+      .order('created_at', { ascending: false });
+
+    if (error) {
+      // Gracefully return empty list if table hasn't been created yet
+      console.warn('template_library fetch warning:', error.message);
+      return res.json([]);
+    }
+
+    // Attach user's existing submission status if they already used a template
+    const { data: userTemplates } = await supabaseAdmin
+      .from('templates')
+      .select('name, status')
+      .eq('user_id', req.user.id);
+
+    const statusByName = {};
+    (userTemplates || []).forEach((t) => {
+      statusByName[t.name] = t.status;
+    });
+
+    const enriched = (library || []).map((tpl) => ({
+      ...tpl,
+      user_status: statusByName[tpl.name] || null,
+    }));
+
+    res.json(enriched);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// 2c. USE a Library Template (1-Click submit to client's own Meta WABA)
+router.post('/template-library/:id/use', auth, async (req, res) => {
+  try {
+    const waConfig = await getUserWhatsAppConfig(req.user.id, req.user.email);
+    if (!waConfig.isConnected || !waConfig.wabaId) {
+      return res.status(400).json({ error: 'Please connect your WhatsApp Business Account (WABA) first before using a template.' });
+    }
+
+    const { data: libTemplate, error: fetchErr } = await supabaseAdmin
+      .from('template_library')
+      .select('*')
+      .eq('id', req.params.id)
+      .eq('is_active', true)
+      .maybeSingle();
+
+    if (fetchErr) throw fetchErr;
+    if (!libTemplate) {
+      return res.status(404).json({ error: 'Library template not found or inactive.' });
+    }
+
+    const savedTemplate = await submitTemplateToMeta({
+      waConfig,
+      userId: req.user.id,
+      templateData: {
+        name: libTemplate.name,
+        category: libTemplate.category,
+        language: libTemplate.language || 'en_US',
+        header_type: libTemplate.header_type || 'none',
+        header_content: libTemplate.header_content || '',
+        body_text: libTemplate.body_text,
+        footer_text: libTemplate.footer_text || '',
+        buttons: libTemplate.buttons || [],
+      }
+    });
+
+    res.json({
+      success: true,
+      message: '🎉 Template submitted to your Meta WABA for approval!',
+      template: savedTemplate,
+    });
+  } catch (error) {
+    const metaErr = error.response?.data?.error?.message || error.message;
+    console.error('Use library template error:', error.response?.data || error.message);
+    res.status(error.statusCode || 400).json({ error: `Meta Error: ${metaErr}` });
   }
 });
 

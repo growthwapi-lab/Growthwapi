@@ -567,4 +567,148 @@ router.patch('/payouts/:id', async (req, res) => {
   }
 });
 
+// ==========================================
+// 12. READY-MADE TEMPLATE LIBRARY (MASTER TEMPLATES)
+// ==========================================
+
+// GET all library templates (active + inactive)
+router.get('/template-library', async (req, res) => {
+  try {
+    const { data, error } = await supabaseAdmin
+      .from('template_library')
+      .select('*')
+      .order('created_at', { ascending: false });
+
+    if (error) throw error;
+    res.json(data || []);
+  } catch (err) {
+    console.error('Admin template library fetch error:', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// CREATE new master template
+router.post('/template-library', async (req, res) => {
+  try {
+    const {
+      name,
+      title,
+      category,
+      business_type,
+      language,
+      header_type,
+      header_content,
+      body_text,
+      footer_text,
+      buttons,
+      is_active
+    } = req.body;
+
+    if (!name || !title || !body_text) {
+      return res.status(400).json({ error: 'Template name, title, and body text are required.' });
+    }
+
+    const formattedName = String(name).trim().toLowerCase().replace(/[^a-z0-9_]/g, '_');
+    if (!formattedName || !/^[a-z0-9_]+$/.test(formattedName)) {
+      return res.status(400).json({ error: 'Template name can only contain lowercase letters, numbers, and underscores.' });
+    }
+
+    const record = {
+      name: formattedName,
+      title: String(title).trim(),
+      category: ['MARKETING', 'UTILITY', 'AUTHENTICATION'].includes(String(category || '').toUpperCase())
+        ? String(category).toUpperCase()
+        : 'MARKETING',
+      business_type: String(business_type || 'General').trim(),
+      language: String(language || 'en_US').trim(),
+      header_type: header_type || 'none',
+      header_content: header_content ? String(header_content).trim() : null,
+      body_text: String(body_text).trim(),
+      footer_text: footer_text ? String(footer_text).trim() : null,
+      buttons: Array.isArray(buttons) ? buttons : [],
+      is_active: is_active !== undefined ? Boolean(is_active) : true,
+      updated_at: new Date().toISOString()
+    };
+
+    const { data, error } = await supabaseAdmin
+      .from('template_library')
+      .insert(record)
+      .select()
+      .single();
+
+    if (error) throw error;
+    res.json({ success: true, template: data });
+  } catch (err) {
+    console.error('Admin template library create error:', err);
+    res.status(400).json({ error: err.message });
+  }
+});
+
+// UPDATE master template (or toggle is_active)
+router.patch('/template-library/:id', async (req, res) => {
+  try {
+    const {
+      name,
+      title,
+      category,
+      business_type,
+      language,
+      header_type,
+      header_content,
+      body_text,
+      footer_text,
+      buttons,
+      is_active
+    } = req.body;
+
+    const updatePayload = { updated_at: new Date().toISOString() };
+    if (name !== undefined) {
+      const formattedName = String(name).trim().toLowerCase().replace(/[^a-z0-9_]/g, '_');
+      if (!formattedName || !/^[a-z0-9_]+$/.test(formattedName)) {
+        return res.status(400).json({ error: 'Template name can only contain lowercase letters, numbers, and underscores.' });
+      }
+      updatePayload.name = formattedName;
+    }
+    if (title !== undefined) updatePayload.title = String(title).trim();
+    if (category !== undefined) updatePayload.category = String(category).toUpperCase();
+    if (business_type !== undefined) updatePayload.business_type = String(business_type).trim() || 'General';
+    if (language !== undefined) updatePayload.language = String(language).trim() || 'en_US';
+    if (header_type !== undefined) updatePayload.header_type = header_type || 'none';
+    if (header_content !== undefined) updatePayload.header_content = header_content ? String(header_content).trim() : null;
+    if (body_text !== undefined) updatePayload.body_text = String(body_text).trim();
+    if (footer_text !== undefined) updatePayload.footer_text = footer_text ? String(footer_text).trim() : null;
+    if (buttons !== undefined) updatePayload.buttons = Array.isArray(buttons) ? buttons : [];
+    if (is_active !== undefined) updatePayload.is_active = Boolean(is_active);
+
+    const { data, error } = await supabaseAdmin
+      .from('template_library')
+      .update(updatePayload)
+      .eq('id', req.params.id)
+      .select()
+      .single();
+
+    if (error) throw error;
+    res.json({ success: true, template: data });
+  } catch (err) {
+    console.error('Admin template library update error:', err);
+    res.status(400).json({ error: err.message });
+  }
+});
+
+// DELETE master template
+router.delete('/template-library/:id', async (req, res) => {
+  try {
+    const { error } = await supabaseAdmin
+      .from('template_library')
+      .delete()
+      .eq('id', req.params.id);
+
+    if (error) throw error;
+    res.json({ success: true });
+  } catch (err) {
+    console.error('Admin template library delete error:', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
 module.exports = router;

@@ -14,7 +14,9 @@ import {
   Info,
   Send,
   X,
-  Smartphone
+  Smartphone,
+  Sparkles,
+  Pencil
 } from 'lucide-react'
 import api from '../../lib/api'
 import toast from 'react-hot-toast'
@@ -26,6 +28,11 @@ export default function Templates() {
   const [showCreateModal, setShowCreateModal] = useState(false)
   const [viewingTemplate, setViewingTemplate] = useState(null)
   const [activeTab, setActiveTab] = useState('ALL')
+  const [section, setSection] = useState('MY') // 'MY' | 'LIBRARY'
+  const [libraryTemplates, setLibraryTemplates] = useState([])
+  const [loadingLibrary, setLoadingLibrary] = useState(false)
+  const [libraryCategory, setLibraryCategory] = useState('ALL')
+  const [usingTemplateId, setUsingTemplateId] = useState(null)
 
   // Form State
   const [formData, setFormData] = useState({
@@ -42,6 +49,7 @@ export default function Templates() {
 
   useEffect(() => {
     fetchTemplates()
+    fetchLibraryTemplates()
   }, [])
 
   const fetchTemplates = async () => {
@@ -54,6 +62,45 @@ export default function Templates() {
     } finally {
       setLoading(false)
     }
+  }
+
+  const fetchLibraryTemplates = async () => {
+    setLoadingLibrary(true)
+    try {
+      const res = await api.get('/api/whatsapp/template-library')
+      setLibraryTemplates(res.data || [])
+    } catch (err) {
+      console.error('Error fetching template library:', err)
+    } finally {
+      setLoadingLibrary(false)
+    }
+  }
+
+  const handleUseLibraryTemplate = async (tpl) => {
+    setUsingTemplateId(tpl.id)
+    try {
+      const res = await api.post(`/api/whatsapp/template-library/${tpl.id}/use`)
+      toast.success(res.data?.message || '🎉 Template submitted to your Meta WABA!')
+      await Promise.all([fetchTemplates(), fetchLibraryTemplates()])
+    } catch (err) {
+      toast.error(err.response?.data?.error || 'Failed to submit template to Meta.')
+    } finally {
+      setUsingTemplateId(null)
+    }
+  }
+
+  const handleCustomizeLibraryTemplate = (tpl) => {
+    setFormData({
+      name: tpl.name || '',
+      category: tpl.category || 'UTILITY',
+      language: tpl.language || 'en_US',
+      header_type: tpl.header_type || 'none',
+      header_content: tpl.header_content || '',
+      body_text: tpl.body_text || '',
+      footer_text: tpl.footer_text || '',
+      buttons: Array.isArray(tpl.buttons) ? tpl.buttons : []
+    })
+    setShowCreateModal(true)
   }
 
   const handleSyncNow = async () => {
@@ -257,6 +304,166 @@ export default function Templates() {
         </div>
       </div>
 
+      {/* Primary Section Switch: My Templates vs Ready-to-Use Library */}
+      <div className="inline-flex p-1 bg-gray-100 rounded-2xl border border-gray-200 gap-1">
+        <button
+          onClick={() => setSection('MY')}
+          className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center gap-2 ${
+            section === 'MY'
+              ? 'bg-white text-brand-dark shadow-xs'
+              : 'text-gray-600 hover:text-gray-900'
+          }`}
+        >
+          <FileText size={15} />
+          My Templates ({templates.length})
+        </button>
+        <button
+          onClick={() => setSection('LIBRARY')}
+          className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center gap-2 ${
+            section === 'LIBRARY'
+              ? 'bg-brand-orange text-white shadow-xs'
+              : 'text-gray-600 hover:text-gray-900'
+          }`}
+        >
+          <Sparkles size={15} />
+          Ready-to-Use Library ({libraryTemplates.length})
+        </button>
+      </div>
+
+      {section === 'LIBRARY' ? (
+        <div className="space-y-4">
+          <div className="bg-gradient-to-r from-orange-50 via-amber-50 to-orange-50 border border-orange-200 rounded-2xl p-4 text-xs sm:text-sm text-amber-950 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <strong>1-Click Meta Submission:</strong> Pick any ready-made template below. Growthwapi automatically submits it to your own WhatsApp Business Account for Meta approval.
+            </div>
+            <span className="text-[11px] font-bold text-orange-700 bg-white border border-orange-200 px-3 py-1 rounded-full shrink-0 self-start sm:self-auto">
+              Zero Writing Needed
+            </span>
+          </div>
+
+          {/* Business Category Filter Pills */}
+          {(() => {
+            const categories = ['ALL', ...new Set(libraryTemplates.map(t => t.business_type || 'General'))]
+            return (
+              <div className="flex items-center gap-2 overflow-x-auto pb-2">
+                {categories.map(cat => (
+                  <button
+                    key={cat}
+                    onClick={() => setLibraryCategory(cat)}
+                    className={`px-3.5 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-colors ${
+                      libraryCategory === cat
+                        ? 'bg-brand-blue text-white shadow-xs'
+                        : 'bg-white text-gray-600 hover:bg-gray-100 border border-gray-200'
+                    }`}
+                  >
+                    {cat === 'ALL' ? `All (${libraryTemplates.length})` : cat}
+                  </button>
+                ))}
+              </div>
+            )
+          })()}
+
+          {loadingLibrary ? (
+            <div className="flex items-center justify-center h-56 bg-white rounded-2xl border border-gray-200">
+              <div className="w-8 h-8 border-4 border-brand-orange border-t-transparent rounded-full animate-spin" />
+            </div>
+          ) : libraryTemplates.length === 0 ? (
+            <div className="bg-white rounded-2xl border border-gray-200 p-12 text-center text-gray-500">
+              <Sparkles size={36} className="mx-auto text-gray-300 mb-2" />
+              <p className="font-bold text-sm text-gray-700">Template Library is coming soon!</p>
+              <p className="text-xs text-gray-400 mt-1">Meanwhile, click &quot;Create Template&quot; above to submit your own template.</p>
+            </div>
+          ) : (
+            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {libraryTemplates
+                .filter(t => libraryCategory === 'ALL' || (t.business_type || 'General') === libraryCategory)
+                .map(tpl => (
+                  <div
+                    key={tpl.id}
+                    className="bg-white rounded-2xl border border-gray-200 shadow-sm hover:shadow-md transition-shadow p-5 flex flex-col justify-between"
+                  >
+                    <div>
+                      <div className="flex items-start justify-between gap-2 mb-2">
+                        <div className="min-w-0">
+                          <h3 className="font-bold text-brand-dark text-base truncate">{tpl.title}</h3>
+                          <p className="text-[11px] font-mono text-gray-400 truncate">{tpl.name}</p>
+                        </div>
+                        {tpl.user_status && <StatusBadge status={tpl.user_status} />}
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-1.5 mb-3">
+                        <span className={`text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full ${
+                          tpl.category === 'MARKETING'
+                            ? 'bg-orange-100 text-orange-700'
+                            : 'bg-blue-100 text-blue-700'
+                        }`}>
+                          {tpl.category}
+                        </span>
+                        <span className="text-[10px] font-bold text-purple-700 bg-purple-50 border border-purple-100 px-2 py-0.5 rounded-full">
+                          {tpl.business_type || 'General'}
+                        </span>
+                        <span className="text-[10px] font-bold text-gray-500 bg-gray-100 px-2 py-0.5 rounded-full">
+                          {tpl.language || 'en_US'}
+                        </span>
+                      </div>
+
+                      <div className="bg-[#ECE5DD]/60 rounded-xl p-2.5 mb-4">
+                        <div className="bg-white rounded-xl rounded-tl-none p-3 text-xs text-gray-700 shadow-2xs space-y-1">
+                          {tpl.header_content && (
+                            <p className="font-bold text-brand-dark">{tpl.header_content}</p>
+                          )}
+                          <p className="whitespace-pre-wrap">{tpl.body_text}</p>
+                          {tpl.footer_text && (
+                            <p className="text-[10px] text-gray-400 italic">{tpl.footer_text}</p>
+                          )}
+                          {Array.isArray(tpl.buttons) && tpl.buttons.length > 0 && (
+                            <div className="pt-1.5 mt-1 border-t border-gray-100 space-y-1">
+                              {tpl.buttons.map((b, i) => (
+                                <div key={i} className="text-center py-1 bg-gray-50 border border-gray-200 rounded-lg text-[10px] font-bold text-brand-blue">
+                                  {b.text || b.type}
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-2 pt-2 border-t border-gray-100">
+                      <button
+                        onClick={() => handleUseLibraryTemplate(tpl)}
+                        disabled={usingTemplateId === tpl.id || tpl.user_status === 'APPROVED'}
+                        className="flex-1 bg-brand-orange hover:bg-orange-600 text-white py-2 px-3 rounded-xl text-xs font-bold transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-1.5"
+                      >
+                        {usingTemplateId === tpl.id ? (
+                          'Submitting...'
+                        ) : tpl.user_status === 'APPROVED' ? (
+                          <>
+                            <CheckCircle2 size={14} /> Already Approved
+                          </>
+                        ) : tpl.user_status === 'PENDING' ? (
+                          'Resubmit'
+                        ) : (
+                          <>
+                            <Send size={13} /> Use This Template
+                          </>
+                        )}
+                      </button>
+                      <button
+                        onClick={() => handleCustomizeLibraryTemplate(tpl)}
+                        title="Edit wording before submitting"
+                        className="px-3 py-2 border border-gray-200 hover:bg-gray-50 text-gray-700 rounded-xl text-xs font-bold flex items-center gap-1 shrink-0"
+                      >
+                        <Pencil size={13} /> Edit
+                      </button>
+                    </div>
+                  </div>
+                ))}
+            </div>
+          )}
+        </div>
+      ) : (
+      <>
       {/* Filter Tabs */}
       <div className="flex items-center gap-2 border-b border-gray-200 pb-3 overflow-x-auto">
         {['ALL', 'APPROVED', 'PENDING', 'REJECTED', 'PAUSED'].map(tab => (
@@ -381,6 +588,8 @@ export default function Templates() {
             </div>
           ))}
         </div>
+      )}
+      </>
       )}
 
       {/* CREATE TEMPLATE MODAL */}

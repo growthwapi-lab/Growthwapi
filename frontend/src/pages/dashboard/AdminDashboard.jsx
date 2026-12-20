@@ -27,7 +27,10 @@ import {
   Plus,
   ExternalLink,
   ChevronRight,
-  Award
+  Award,
+  FileText,
+  Eye,
+  EyeOff
 } from 'lucide-react'
 import api from '../../lib/api'
 import toast from 'react-hot-toast'
@@ -47,6 +50,24 @@ export default function AdminDashboard() {
   const [selectedPayout, setSelectedPayout] = useState(null)
   const [payoutModal, setPayoutModal] = useState(false)
   const [payoutForm, setPayoutForm] = useState({ status: 'completed', transaction_ref: '', admin_notes: '' })
+
+  // Template Library state
+  const [libraryTemplates, setLibraryTemplates] = useState([])
+  const [tplModalOpen, setTplModalOpen] = useState(false)
+  const [editingTplId, setEditingTplId] = useState(null)
+  const [tplForm, setTplForm] = useState({
+    title: '',
+    name: '',
+    category: 'UTILITY',
+    business_type: 'General',
+    language: 'en_US',
+    header_type: 'none',
+    header_content: '',
+    body_text: '',
+    footer_text: '',
+    buttons: [],
+    is_active: true,
+  })
 
   // Search & Filter
   const [searchQuery, setSearchQuery] = useState('')
@@ -93,6 +114,13 @@ export default function AdminDashboard() {
         setPayouts(aRes.data?.payouts || [])
       } catch (aErr) {
         console.warn('Affiliate data not yet available or schema not run:', aErr.message)
+      }
+
+      try {
+        const tRes = await api.get('/api/admin/template-library')
+        setLibraryTemplates(tRes.data || [])
+      } catch (tErr) {
+        console.warn('Template library not yet available or schema not run:', tErr.message)
       }
     } catch (err) {
       console.error('Failed to load admin data:', err)
@@ -193,6 +221,92 @@ export default function AdminDashboard() {
       toast.error(err.response?.data?.error || 'Failed to update payout')
     } finally {
       setActionLoading(false)
+    }
+  }
+
+  // Template Library CRUD handlers
+  const resetTplForm = () => {
+    setEditingTplId(null)
+    setTplForm({
+      title: '',
+      name: '',
+      category: 'UTILITY',
+      business_type: 'General',
+      language: 'en_US',
+      header_type: 'none',
+      header_content: '',
+      body_text: '',
+      footer_text: '',
+      buttons: [],
+      is_active: true,
+    })
+  }
+
+  const openEditTpl = (tpl) => {
+    setEditingTplId(tpl.id)
+    setTplForm({
+      title: tpl.title || '',
+      name: tpl.name || '',
+      category: tpl.category || 'UTILITY',
+      business_type: tpl.business_type || 'General',
+      language: tpl.language || 'en_US',
+      header_type: tpl.header_type || 'none',
+      header_content: tpl.header_content || '',
+      body_text: tpl.body_text || '',
+      footer_text: tpl.footer_text || '',
+      buttons: Array.isArray(tpl.buttons) ? tpl.buttons : [],
+      is_active: tpl.is_active !== false,
+    })
+    setTplModalOpen(true)
+  }
+
+  const handleSaveLibraryTemplate = async (e) => {
+    e.preventDefault()
+    if (!tplForm.title.trim() || !tplForm.name.trim() || !tplForm.body_text.trim()) {
+      return toast.error('Title, Meta template name, and body text are required.')
+    }
+    setActionLoading(true)
+    try {
+      const payload = {
+        ...tplForm,
+        name: tplForm.name.trim().toLowerCase().replace(/[^a-z0-9_]/g, '_'),
+        buttons: (tplForm.buttons || []).filter(b => b.text && b.text.trim()),
+      }
+      if (editingTplId) {
+        await api.patch(`/api/admin/template-library/${editingTplId}`, payload)
+        toast.success('Library template updated!')
+      } else {
+        await api.post('/api/admin/template-library', payload)
+        toast.success('Template added to Ready-to-Use Library!')
+      }
+      setTplModalOpen(false)
+      resetTplForm()
+      fetchAdminData(true)
+    } catch (err) {
+      toast.error(err.response?.data?.error || 'Failed to save template.')
+    } finally {
+      setActionLoading(false)
+    }
+  }
+
+  const handleToggleLibraryTemplate = async (tpl) => {
+    try {
+      await api.patch(`/api/admin/template-library/${tpl.id}`, { is_active: !tpl.is_active })
+      toast.success(tpl.is_active ? 'Template hidden from clients.' : 'Template visible to clients!')
+      fetchAdminData(true)
+    } catch (err) {
+      toast.error(err.response?.data?.error || 'Failed to update status.')
+    }
+  }
+
+  const handleDeleteLibraryTemplate = async (tpl) => {
+    if (!window.confirm(`Delete "${tpl.title}" from the Ready-to-Use Library?`)) return
+    try {
+      await api.delete(`/api/admin/template-library/${tpl.id}`)
+      toast.success('Template removed from library.')
+      fetchAdminData(true)
+    } catch (err) {
+      toast.error(err.response?.data?.error || 'Failed to delete template.')
     }
   }
 
@@ -331,6 +445,7 @@ export default function AdminDashboard() {
           { id: 'clients', label: 'All Clients', count: clients.length, icon: Users },
           { id: 'billing', label: 'Subscriptions & Orders', count: subscriptions.length, icon: CreditCard },
           { id: 'affiliates', label: 'Affiliates & Payouts', count: payouts.filter(p => p.status === 'pending').length, icon: Award },
+          { id: 'templates', label: 'Template Library', count: libraryTemplates.length, icon: FileText },
           { id: 'health', label: 'System Health & Integrations', icon: Activity },
         ].map(tab => (
           <button
@@ -967,6 +1082,333 @@ export default function AdminDashboard() {
                 </tbody>
               </table>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* TAB 5: READY-MADE TEMPLATE LIBRARY */}
+      {activeTab === 'templates' && (
+        <div className="space-y-4">
+          <div className="bg-white rounded-2xl border border-gray-200 shadow-2xs p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <h2 className="text-base font-bold text-gray-900 flex items-center gap-2">
+                <FileText className="w-5 h-5 text-brand-orange" />
+                Ready-Made Template Library
+              </h2>
+              <p className="text-xs text-gray-500 mt-0.5">
+                Add Meta-compliant templates here. Clients see them in their Templates page and can submit them to their own WABA in 1 click.
+              </p>
+            </div>
+            <button
+              onClick={() => {
+                resetTplForm()
+                setTplModalOpen(true)
+              }}
+              className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 bg-brand-orange hover:bg-orange-600 text-white rounded-xl text-xs font-bold shadow-xs transition-all shrink-0"
+            >
+              <Plus size={15} /> Add Template
+            </button>
+          </div>
+
+          {libraryTemplates.length === 0 ? (
+            <div className="bg-white rounded-2xl border border-gray-200 p-12 text-center text-gray-400">
+              <FileText size={38} className="mx-auto mb-2 text-gray-300" />
+              <p className="font-semibold text-sm text-gray-600">No library templates yet.</p>
+              <p className="text-xs mt-1">Run the provided SQL in Supabase or click &quot;Add Template&quot; above.</p>
+            </div>
+          ) : (
+            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {libraryTemplates.map((tpl) => (
+                <div
+                  key={tpl.id}
+                  className={`bg-white rounded-2xl border p-5 flex flex-col justify-between shadow-2xs transition-all ${
+                    tpl.is_active ? 'border-gray-200' : 'border-dashed border-gray-300 opacity-70'
+                  }`}
+                >
+                  <div className="space-y-3">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <h3 className="font-bold text-gray-900 text-sm truncate">{tpl.title}</h3>
+                        <p className="text-[11px] font-mono text-gray-400 truncate">{tpl.name}</p>
+                      </div>
+                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${
+                        tpl.is_active ? 'bg-emerald-100 text-emerald-700' : 'bg-gray-100 text-gray-500'
+                      }`}>
+                        {tpl.is_active ? 'Visible' : 'Hidden'}
+                      </span>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className={`text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full ${
+                        tpl.category === 'MARKETING'
+                          ? 'bg-orange-100 text-orange-700'
+                          : 'bg-blue-100 text-blue-700'
+                      }`}>
+                        {tpl.category}
+                      </span>
+                      <span className="text-[10px] font-bold text-purple-700 bg-purple-50 border border-purple-100 px-2 py-0.5 rounded-full">
+                        {tpl.business_type || 'General'}
+                      </span>
+                      <span className="text-[10px] font-semibold text-gray-500 bg-gray-100 px-2 py-0.5 rounded-full">
+                        {tpl.language || 'en_US'}
+                      </span>
+                    </div>
+
+                    <div className="bg-gray-50 border border-gray-100 rounded-xl p-3 text-xs text-gray-700 space-y-1">
+                      {tpl.header_content && (
+                        <p className="font-bold text-gray-900">{tpl.header_content}</p>
+                      )}
+                      <p className="whitespace-pre-wrap line-clamp-4">{tpl.body_text}</p>
+                      {tpl.footer_text && (
+                        <p className="text-[10px] text-gray-400 italic">{tpl.footer_text}</p>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-end gap-1.5 pt-3 mt-3 border-t border-gray-100">
+                    <button
+                      onClick={() => handleToggleLibraryTemplate(tpl)}
+                      className="px-2.5 py-1.5 text-[11px] font-bold rounded-lg border border-gray-200 hover:bg-gray-50 text-gray-600 flex items-center gap-1"
+                      title={tpl.is_active ? 'Hide from clients' : 'Make visible to clients'}
+                    >
+                      {tpl.is_active ? <EyeOff size={13} /> : <Eye size={13} />}
+                      {tpl.is_active ? 'Hide' : 'Show'}
+                    </button>
+                    <button
+                      onClick={() => openEditTpl(tpl)}
+                      className="px-2.5 py-1.5 text-[11px] font-bold rounded-lg border border-gray-200 hover:bg-blue-50 text-brand-blue flex items-center gap-1"
+                    >
+                      <Edit2 size={13} /> Edit
+                    </button>
+                    <button
+                      onClick={() => handleDeleteLibraryTemplate(tpl)}
+                      className="p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                      title="Delete template"
+                    >
+                      <Trash2 size={14} />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* ============================================================== */}
+      {/* ACTION MODAL: ADD / EDIT LIBRARY TEMPLATE */}
+      {/* ============================================================== */}
+      {tplModalOpen && (
+        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+          <div className="bg-white rounded-3xl max-w-2xl w-full p-6 shadow-2xl space-y-4 my-8 max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between border-b border-gray-100 pb-3">
+              <div>
+                <h3 className="font-bold text-gray-900 text-base">
+                  {editingTplId ? 'Edit Library Template' : 'Add Ready-Made Template'}
+                </h3>
+                <p className="text-xs text-gray-500">Clients can submit this template to their own WABA in 1 click.</p>
+              </div>
+              <button onClick={() => setTplModalOpen(false)} className="p-1 text-gray-400 hover:text-gray-600 rounded-lg">
+                <X size={18} />
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveLibraryTemplate} className="space-y-4">
+              <div className="grid sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-bold text-gray-700 mb-1">Display Title *</label>
+                  <input
+                    type="text"
+                    required
+                    value={tplForm.title}
+                    onChange={e => setTplForm({ ...tplForm, title: e.target.value })}
+                    placeholder="e.g. Welcome Message"
+                    className="w-full px-3 py-2 border border-gray-300 rounded-xl text-xs outline-none focus:ring-2 focus:ring-brand-blue"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-gray-700 mb-1">Meta Template Name *</label>
+                  <input
+                    type="text"
+                    required
+                    value={tplForm.name}
+                    onChange={e => setTplForm({ ...tplForm, name: e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, '_') })}
+                    placeholder="e.g. gw_welcome_msg"
+                    className="w-full px-3 py-2 border border-gray-300 rounded-xl text-xs font-mono outline-none focus:ring-2 focus:ring-brand-blue"
+                  />
+                </div>
+              </div>
+
+              <div className="grid sm:grid-cols-3 gap-3">
+                <div>
+                  <label className="block text-xs font-bold text-gray-700 mb-1">Category</label>
+                  <select
+                    value={tplForm.category}
+                    onChange={e => setTplForm({ ...tplForm, category: e.target.value })}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-xl text-xs font-semibold outline-none bg-white"
+                  >
+                    <option value="UTILITY">UTILITY</option>
+                    <option value="MARKETING">MARKETING</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-gray-700 mb-1">Business Type</label>
+                  <select
+                    value={tplForm.business_type}
+                    onChange={e => setTplForm({ ...tplForm, business_type: e.target.value })}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-xl text-xs font-semibold outline-none bg-white"
+                  >
+                    <option value="General">General</option>
+                    <option value="E-commerce">E-commerce</option>
+                    <option value="Salon & Spa">Salon & Spa</option>
+                    <option value="Clinic & Healthcare">Clinic & Healthcare</option>
+                    <option value="Coaching & Education">Coaching & Education</option>
+                    <option value="Real Estate">Real Estate</option>
+                    <option value="Festival & Offers">Festival & Offers</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-gray-700 mb-1">Language</label>
+                  <select
+                    value={tplForm.language}
+                    onChange={e => setTplForm({ ...tplForm, language: e.target.value })}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-xl text-xs outline-none bg-white"
+                  >
+                    <option value="en_US">English (US)</option>
+                    <option value="en">English (UK)</option>
+                    <option value="hi">Hindi</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-gray-700 mb-1">Header Text (Optional)</label>
+                <input
+                  type="text"
+                  value={tplForm.header_content}
+                  onChange={e => setTplForm({
+                    ...tplForm,
+                    header_type: e.target.value.trim() ? 'text' : 'none',
+                    header_content: e.target.value
+                  })}
+                  placeholder="e.g. Booking Confirmed"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-xl text-xs outline-none"
+                />
+              </div>
+
+              <div>
+                <div className="flex items-center justify-between mb-1">
+                  <label className="block text-xs font-bold text-gray-700">Body Text *</label>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const matches = tplForm.body_text.match(/\{\{(\d+)\}\}/g) || []
+                      const nextNum = matches.length + 1
+                      setTplForm({ ...tplForm, body_text: `${tplForm.body_text} {{${nextNum}}}` })
+                    }}
+                    className="text-[11px] font-bold text-brand-blue hover:underline"
+                  >
+                    + Insert Variable
+                  </button>
+                </div>
+                <textarea
+                  required
+                  rows={4}
+                  value={tplForm.body_text}
+                  onChange={e => setTplForm({ ...tplForm, body_text: e.target.value })}
+                  placeholder="Hello {{1}}, thank you for contacting {{2}}..."
+                  className="w-full px-3 py-2 border border-gray-300 rounded-xl text-xs outline-none focus:ring-2 focus:ring-brand-blue"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-gray-700 mb-1">Footer Text (Optional)</label>
+                <input
+                  type="text"
+                  value={tplForm.footer_text}
+                  onChange={e => setTplForm({ ...tplForm, footer_text: e.target.value })}
+                  placeholder="e.g. Reply STOP to unsubscribe"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-xl text-xs outline-none"
+                />
+              </div>
+
+              {/* Quick Reply Buttons */}
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <label className="text-xs font-bold text-gray-700">Buttons (Optional, Max 3)</label>
+                  {tplForm.buttons.length < 3 && (
+                    <button
+                      type="button"
+                      onClick={() => setTplForm({ ...tplForm, buttons: [...tplForm.buttons, { type: 'QUICK_REPLY', text: '' }] })}
+                      className="text-[11px] font-bold text-brand-blue hover:underline"
+                    >
+                      + Add Quick Reply
+                    </button>
+                  )}
+                </div>
+                {tplForm.buttons.map((b, idx) => (
+                  <div key={idx} className="flex items-center gap-2">
+                    <input
+                      type="text"
+                      value={b.text}
+                      onChange={e => {
+                        const updated = [...tplForm.buttons]
+                        updated[idx] = { ...updated[idx], text: e.target.value }
+                        setTplForm({ ...tplForm, buttons: updated })
+                      }}
+                      placeholder="Button label (e.g. STOP)"
+                      className="flex-1 px-3 py-1.5 border border-gray-300 rounded-lg text-xs outline-none"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setTplForm({ ...tplForm, buttons: tplForm.buttons.filter((_, i) => i !== idx) })}
+                      className="text-xs text-red-500 font-bold hover:underline"
+                    >
+                      Remove
+                    </button>
+                  </div>
+                ))}
+              </div>
+
+              {/* Live Preview */}
+              {tplForm.body_text && (
+                <div className="bg-[#ECE5DD] p-3 rounded-2xl">
+                  <div className="bg-white rounded-xl rounded-tl-none p-3 shadow-xs text-xs space-y-1 max-w-sm">
+                    {tplForm.header_content && <p className="font-bold text-gray-900">{tplForm.header_content}</p>}
+                    <p className="whitespace-pre-wrap text-gray-800">{tplForm.body_text}</p>
+                    {tplForm.footer_text && <p className="text-[10px] text-gray-400 italic">{tplForm.footer_text}</p>}
+                  </div>
+                </div>
+              )}
+
+              <div className="flex items-center justify-between pt-2 border-t border-gray-100">
+                <label className="flex items-center gap-2 text-xs font-semibold text-gray-700 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={tplForm.is_active}
+                    onChange={e => setTplForm({ ...tplForm, is_active: e.target.checked })}
+                    className="rounded accent-brand-orange"
+                  />
+                  Visible to all clients
+                </label>
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setTplModalOpen(false)}
+                    className="px-4 py-2 text-xs font-semibold text-gray-600 hover:bg-gray-100 rounded-xl"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={actionLoading}
+                    className="px-5 py-2 bg-brand-orange text-white font-bold text-xs rounded-xl shadow-xs hover:bg-orange-600 disabled:opacity-50"
+                  >
+                    {actionLoading ? 'Saving...' : editingTplId ? 'Update Template' : 'Add to Library'}
+                  </button>
+                </div>
+              </div>
+            </form>
           </div>
         </div>
       )}

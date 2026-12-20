@@ -36,7 +36,7 @@ export default function DataDeletion() {
         <section className="bg-white p-6 md:p-8 rounded-2xl border border-gray-200 shadow-xs space-y-4">
           <h2 className="text-lg font-black text-[#1E3A5F]">How to Request Deletion of Your Data</h2>
           <p>
-            In accordance with Meta Platform Terms and global privacy standards, Growthwapi provides users full control over their personal and business data. If you have used Facebook Login or connected your WhatsApp Business Account through Growthwapi (App ID: <code>1628000222058652</code>), you can request immediate removal of all associated data.
+            In accordance with Meta Platform Terms and global privacy standards, Growthwapi provides users full control over their personal and business data. If you have used Facebook Login or connected your WhatsApp Business Account through Growthwapi (App ID: <code>1206845112011971</code>), you can request immediate removal of all associated data.
           </p>
 
           <h3 className="font-bold text-[#1E3A5F] pt-2">Method 1: Email Request (Recommended)</h3>

@@ -560,8 +560,8 @@ export default function AffiliateLanding() {
             <Link to="/" className="hover:text-white transition-colors">Home</Link>
             <Link to="/login" className="hover:text-white transition-colors">Login</Link>
             <Link to="/signup" className="hover:text-white transition-colors">Register</Link>
-            <a href="https://wa.me/919122257780" target="_blank" rel="noopener noreferrer" className="text-emerald-400 hover:text-emerald-300 transition-colors flex items-center gap-1">
-              WhatsApp (+91 91222 57780)
+            <a href="https://wa.me/918757309209" target="_blank" rel="noopener noreferrer" className="text-emerald-400 hover:text-emerald-300 transition-colors flex items-center gap-1">
+              WhatsApp (+91 87573 09209)
             </a>
             <a href="https://www.instagram.com/growthwapi.in?cplk=MWV0MGIxbjhvcDhhbQ==" target="_blank" rel="noopener noreferrer" className="text-pink-400 hover:text-pink-300 transition-colors">
               Instagram

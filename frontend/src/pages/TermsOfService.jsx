@@ -89,7 +89,7 @@ export default function TermsOfService() {
           <p>For any questions or legal inquiries regarding these Terms:</p>
           <div className="pt-2 space-y-1.5 text-xs text-gray-700">
             <p className="flex items-center gap-2"><Mail size={14} className="text-[#F97316]" /> <strong>Email:</strong> <a href="mailto:growthwapi@gmail.com" className="text-[#F97316] underline">growthwapi@gmail.com</a></p>
-            <p className="flex items-center gap-2"><Phone size={14} className="text-[#25D366]" /> <strong>WhatsApp:</strong> <a href="https://wa.me/919122257780" className="text-emerald-700 underline">+91 91222 57780</a></p>
+            <p className="flex items-center gap-2"><Phone size={14} className="text-[#25D366]" /> <strong>WhatsApp:</strong> <a href="https://wa.me/918757309209" className="text-emerald-700 underline">+91 87573 09209</a></p>
             <p><strong>Website:</strong> <a href="https://growthwapi.in" className="text-[#F97316] underline">https://growthwapi.in</a></p>
           </div>
         </section>

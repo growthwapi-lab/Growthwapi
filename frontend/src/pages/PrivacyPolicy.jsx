@@ -79,7 +79,7 @@ export default function PrivacyPolicy() {
         <section className="bg-white p-6 md:p-8 rounded-2xl border border-gray-200 shadow-xs space-y-3">
           <h2 className="text-lg font-black text-[#1E3A5F]">4. Meta Platform & Data Compliance</h2>
           <p>
-            Growthwapi is an authorized Meta Developer integration (App ID: <code>1628000222058652</code>). All WhatsApp messages are transmitted over secure TLS/HTTPS encryption directly through Meta's official Graph API endpoints.
+            Growthwapi is an authorized Meta Developer integration (App ID: <code>1206845112011971</code>). All WhatsApp messages are transmitted over secure TLS/HTTPS encryption directly through Meta's official Graph API endpoints.
           </p>
           <p>
             We strictly enforce Meta's policies against spam, unsolicited broadcasts, and policy-violating products. Businesses must obtain prior opt-in consent from their recipients before sending WhatsApp marketing campaigns.
@@ -103,7 +103,7 @@ export default function PrivacyPolicy() {
           <p>If you have any questions, concerns, or requests regarding this Privacy Policy or your data, please contact our Data Protection Officer:</p>
           <div className="pt-2 space-y-1.5 text-xs text-gray-700">
             <p className="flex items-center gap-2"><Mail size={14} className="text-[#F97316]" /> <strong>Email:</strong> <a href="mailto:growthwapi@gmail.com" className="text-[#F97316] underline">growthwapi@gmail.com</a></p>
-            <p className="flex items-center gap-2"><Phone size={14} className="text-[#25D366]" /> <strong>WhatsApp / Phone:</strong> <a href="https://wa.me/919122257780" className="text-emerald-700 underline">+91 91222 57780</a></p>
+            <p className="flex items-center gap-2"><Phone size={14} className="text-[#25D366]" /> <strong>WhatsApp / Phone:</strong> <a href="https://wa.me/918757309209" className="text-emerald-700 underline">+91 87573 09209</a></p>
             <p><strong>Website:</strong> <a href="https://growthwapi.in" className="text-[#F97316] underline">https://growthwapi.in</a></p>
             <p><strong>Operating Organization:</strong> Growthwapi Technologies, India</p>
           </div>

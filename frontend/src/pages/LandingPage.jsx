@@ -573,9 +573,9 @@ export default function LandingPage() {
                 <a key={l} href={`#${l.toLowerCase()}`} onClick={() => setMobileOpen(false)} className="block py-2 text-[#1E3A5F] font-medium">{l}</a>
               ))}
               <a href="#contact" onClick={() => setMobileOpen(false)} className="block py-2 text-[#1E3A5F] font-medium">Contact Us</a>
-              <a href="https://wa.me/919122257780" target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 py-2 text-emerald-600 font-bold border-t border-gray-100 pt-3">
+              <a href="https://wa.me/918757309209" target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 py-2 text-emerald-600 font-bold border-t border-gray-100 pt-3">
                 <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
-                <span>WhatsApp: +91 91222 57780</span>
+                <span>WhatsApp: +91 87573 09209</span>
               </a>
               <a href="mailto:growthwapi@gmail.com" className="block py-1.5 text-xs text-gray-500 font-medium">
                 ✉️ growthwapi@gmail.com
@@ -907,7 +907,7 @@ export default function LandingPage() {
                   <div className="flex items-center gap-3">
                     {/* WhatsApp */}
                     <a
-                      href="https://wa.me/919122257780?text=Hi%20Growthwapi%2C%20I%20have%20an%20inquiry%20regarding%20WhatsApp%20API."
+                      href="https://wa.me/918757309209?text=Hi%20Growthwapi%2C%20I%20have%20an%20inquiry%20regarding%20WhatsApp%20API."
                       target="_blank"
                       rel="noopener noreferrer"
                       title="Chat on WhatsApp"
@@ -962,8 +962,8 @@ export default function LandingPage() {
                     </span>
                     <div>
                       <span className="text-xs text-gray-400 block font-medium">Phone Support</span>
-                      <a href="tel:+919122257780" className="text-white hover:text-[#F97316] font-bold transition-colors">
-                        +91 91222 57780
+                      <a href="tel:+918757309209" className="text-white hover:text-[#F97316] font-bold transition-colors">
+                        +91 87573 09209
                       </a>
                     </div>
                   </div>
@@ -978,12 +978,12 @@ export default function LandingPage() {
                     <div>
                       <span className="text-xs text-gray-400 block font-medium">WhatsApp (Instant Chat)</span>
                       <a
-                        href="https://wa.me/919122257780?text=Hi%20Growthwapi%2C%20I%20want%20to%20know%20more%20about%20WhatsApp%20API%20services."
+                        href="https://wa.me/918757309209?text=Hi%20Growthwapi%2C%20I%20want%20to%20know%20more%20about%20WhatsApp%20API%20services."
                         target="_blank"
                         rel="noopener noreferrer"
                         className="text-[#25D366] hover:underline font-bold transition-colors"
                       >
-                        +91 91222 57780
+                        +91 87573 09209
                       </a>
                     </div>
                   </div>
@@ -1048,7 +1048,7 @@ export default function LandingPage() {
             <div className="border-t border-white/10 pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-left text-gray-400 text-xs">
               <p>© {new Date().getFullYear()} Growthwapi. All rights reserved. Built with ❤️ for Indian businesses.</p>
               <div className="flex flex-wrap items-center justify-center gap-3 text-gray-400">
-                <span>WhatsApp: <a href="https://wa.me/919122257780" target="_blank" rel="noopener noreferrer" className="text-emerald-400 font-bold hover:underline">+91 91222 57780</a></span>
+                <span>WhatsApp: <a href="https://wa.me/918757309209" target="_blank" rel="noopener noreferrer" className="text-emerald-400 font-bold hover:underline">+91 87573 09209</a></span>
                 <span>•</span>
                 <span>Email: <a href="mailto:growthwapi@gmail.com" className="text-white font-bold hover:underline">growthwapi@gmail.com</a></span>
               </div>
@@ -1058,7 +1058,7 @@ export default function LandingPage() {
 
         {/* ── FLOATING WHATSAPP CHAT BUTTON ── */}
         <a
-          href="https://wa.me/919122257780?text=Hi%20Growthwapi%2C%20I%20want%20to%20know%20more%20about%20WhatsApp%20API%20automation!"
+          href="https://wa.me/918757309209?text=Hi%20Growthwapi%2C%20I%20want%20to%20know%20more%20about%20WhatsApp%20API%20automation!"
           target="_blank"
           rel="noopener noreferrer"
           className="fixed bottom-6 right-6 z-50 flex items-center gap-2.5 bg-[#25D366] hover:bg-[#20ba59] text-white px-4 py-3.5 rounded-full shadow-2xl hover:scale-105 active:scale-95 transition-all duration-300 group border-2 border-white/20"

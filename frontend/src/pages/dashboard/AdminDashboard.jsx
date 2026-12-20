@@ -1191,7 +1191,7 @@ export default function AdminDashboard() {
                   type="text"
                   value={waForm.display_phone}
                   onChange={e => setWaForm({ ...waForm, display_phone: e.target.value })}
-                  placeholder="e.g. +91 9122257780"
+                  placeholder="e.g. +91 87573 09209"
                   className="w-full px-3 py-2 border border-gray-300 rounded-xl text-xs font-mono outline-none"
                 />
               </div>

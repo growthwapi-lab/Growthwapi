@@ -25,6 +25,10 @@ import GettingStarted from './pages/dashboard/GettingStarted'
 import PrivacyPolicy from './pages/PrivacyPolicy'
 import TermsOfService from './pages/TermsOfService'
 import DataDeletion from './pages/DataDeletion'
+import PublicTemplatesLibrary from './pages/PublicTemplatesLibrary'
+import PublicSetupGuide from './pages/PublicSetupGuide'
+import PublicFeaturesTour from './pages/PublicFeaturesTour'
+import PublicWhatsAppWidget from './pages/PublicWhatsAppWidget'
 import ProtectedRoute from './components/ProtectedRoute'
 
 function App() {
@@ -39,6 +43,10 @@ function App() {
       <Route path="/partner" element={<AffiliateLanding />} />
       <Route path="/earn" element={<AffiliateLanding />} />
       <Route path="/affiliate-program" element={<AffiliateLanding />} />
+      <Route path="/templates-library" element={<PublicTemplatesLibrary />} />
+      <Route path="/setup-guide" element={<PublicSetupGuide />} />
+      <Route path="/features-tour" element={<PublicFeaturesTour />} />
+      <Route path="/whatsapp-widget" element={<PublicWhatsAppWidget />} />
       <Route path="/login" element={<LoginPage />} />
       <Route path="/signup" element={<SignupPage />} />
       <Route path="/forgot-password" element={<ForgotPasswordPage />} />

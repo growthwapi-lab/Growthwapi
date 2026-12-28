@@ -13,7 +13,11 @@ import {
   Terminal,
   Layers,
   Send,
-  X
+  X,
+  ShoppingBag,
+  Award,
+  Megaphone,
+  CheckCircle2
 } from 'lucide-react'
 import api from '../../lib/api'
 import toast from 'react-hot-toast'
@@ -44,10 +48,86 @@ export default function DeveloperHub() {
   const [docLang, setDocLang] = useState('curl') // 'curl', 'nodejs', 'python', 'php', 'js'
   const [copiedKey, setCopiedKey] = useState(false)
 
+  // E-Commerce & Automation Triggers state
+  const [triggers, setTriggers] = useState([])
+  const [trigForm, setTrigForm] = useState({
+    name: '',
+    platform: 'shopify',
+    event_type: 'order_created',
+    message_text: 'Hi {{name}}, thank you for your order {{order_id}}! We are preparing your shipment.'
+  })
+  const [savingTrig, setSavingTrig] = useState(false)
+
+  // CTWA Leads & Green Tick Verification state
+  const [ctwaLeads, setCtwaLeads] = useState([])
+  const [greenTickChecks, setGreenTickChecks] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem('gw_green_tick_checks') || '{}')
+    } catch {
+      return {}
+    }
+  })
+
   useEffect(() => {
     fetchApiKeys()
     fetchWebhooks()
+    fetchTriggers()
+    fetchCtwaLeads()
   }, [])
+
+  const fetchTriggers = async () => {
+    try {
+      const res = await api.get('/api/developer/triggers')
+      setTriggers(res.data || [])
+    } catch {}
+  }
+
+  const fetchCtwaLeads = async () => {
+    try {
+      const res = await api.get('/api/developer/ctwa-leads')
+      setCtwaLeads(res.data || [])
+    } catch {}
+  }
+
+  const handleCreateTrigger = async (e) => {
+    e.preventDefault()
+    if (!trigForm.name.trim() || !trigForm.message_text.trim()) {
+      return toast.error('Trigger name and message text are required.')
+    }
+    setSavingTrig(true)
+    try {
+      await api.post('/api/developer/triggers', trigForm)
+      toast.success('Integration trigger created! Copy your webhook URL below.')
+      setTrigForm({
+        name: '',
+        platform: 'shopify',
+        event_type: 'order_created',
+        message_text: 'Hi {{name}}, thank you for your order {{order_id}}! We are preparing your shipment.'
+      })
+      fetchTriggers()
+    } catch (err) {
+      toast.error(err.response?.data?.error || 'Failed to create trigger')
+    } finally {
+      setSavingTrig(false)
+    }
+  }
+
+  const handleDeleteTrigger = async (id) => {
+    if (!window.confirm('Delete this integration trigger?')) return
+    try {
+      await api.delete(`/api/developer/triggers/${id}`)
+      toast.success('Trigger deleted')
+      fetchTriggers()
+    } catch {
+      toast.error('Failed to delete trigger')
+    }
+  }
+
+  const toggleGreenTickStep = (stepId) => {
+    const next = { ...greenTickChecks, [stepId]: !greenTickChecks[stepId] }
+    setGreenTickChecks(next)
+    try { localStorage.setItem('gw_green_tick_checks', JSON.stringify(next)) } catch {}
+  }
 
   const fetchApiKeys = async () => {
     setLoadingKeys(true)
@@ -322,8 +402,8 @@ echo $response;
         </div>
       </div>
 
-      {/* 3-Card Organized Tabs Navigation */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+      {/* 5-Card Organized Tabs Navigation */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
         {[
           {
             id: 'keys',
@@ -344,8 +424,26 @@ echo $response;
             badge: `${webhooks.length} Active`
           },
           {
+            id: 'integrations',
+            label: 'E-Commerce & Apps',
+            sub: 'Shopify, Woo, Sheets, Pabbly',
+            icon: ShoppingBag,
+            color: 'text-emerald-600',
+            activeStyle: 'bg-emerald-50 border-emerald-500 shadow-xs ring-2 ring-emerald-500/20',
+            badge: `${triggers.length} Triggers`
+          },
+          {
+            id: 'growth',
+            label: 'CTWA & Green Tick',
+            sub: 'Ad attribution & badge tracker',
+            icon: Award,
+            color: 'text-sky-600',
+            activeStyle: 'bg-sky-50 border-sky-500 shadow-xs ring-2 ring-sky-500/20',
+            badge: `${ctwaLeads.length} Leads`
+          },
+          {
             id: 'docs',
-            label: 'API Documentation',
+            label: 'API Docs',
             sub: 'SDKs, cURL & code snippets',
             icon: BookOpen,
             color: 'text-brand-blue',
@@ -598,6 +696,223 @@ echo $response;
             <pre className="bg-slate-900 text-slate-100 p-5 rounded-xl font-mono text-xs overflow-x-auto leading-relaxed shadow-inner">
               <code>{getCodeSnippet(docLang)}</code>
             </pre>
+          </div>
+        </div>
+      )}
+
+      {/* TAB 4: E-COMMERCE & AUTOMATION CONNECTORS */}
+      {activeTab === 'integrations' && (
+        <div className="space-y-6">
+          <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-6 space-y-5">
+            <div>
+              <h2 className="text-lg font-bold text-brand-dark flex items-center gap-2">
+                <ShoppingBag size={20} className="text-emerald-600" />
+                E-Commerce &amp; No-Code Webhook Triggers
+              </h2>
+              <p className="text-xs text-gray-500 mt-0.5">
+                Create an incoming Webhook URL for <b>Shopify</b>, <b>WooCommerce</b>, <b>Google Sheets</b>, <b>Meta Lead Ads</b>, or <b>Pabbly / Zapier / Make</b> to send instant WhatsApp updates.
+              </p>
+            </div>
+
+            <form onSubmit={handleCreateTrigger} className="space-y-4 bg-gray-50/70 p-4 rounded-2xl border border-gray-200">
+              <div className="grid sm:grid-cols-3 gap-3">
+                <div>
+                  <label className="block text-xs font-bold text-gray-700 mb-1">Integration Name *</label>
+                  <input
+                    type="text"
+                    required
+                    value={trigForm.name}
+                    onChange={(e) => setTrigForm({ ...trigForm, name: e.target.value })}
+                    placeholder="e.g. Shopify Order Confirmation"
+                    className="w-full px-3 py-2 border border-gray-300 rounded-xl text-xs bg-white outline-none focus:ring-2 focus:ring-emerald-500"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-gray-700 mb-1">Platform</label>
+                  <select
+                    value={trigForm.platform}
+                    onChange={(e) => setTrigForm({ ...trigForm, platform: e.target.value })}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-xl text-xs bg-white outline-none font-semibold"
+                  >
+                    <option value="shopify">Shopify (Orders / COD / Cart)</option>
+                    <option value="woocommerce">WooCommerce / WordPress</option>
+                    <option value="sheets">Google Sheets</option>
+                    <option value="lead_ads">Meta Lead Ads</option>
+                    <option value="pabbly">Pabbly Connect</option>
+                    <option value="zapier">Zapier / Make</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-gray-700 mb-1">Event Type</label>
+                  <select
+                    value={trigForm.event_type}
+                    onChange={(e) => setTrigForm({ ...trigForm, event_type: e.target.value })}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-xl text-xs bg-white outline-none font-semibold"
+                  >
+                    <option value="order_created">Order Confirmation</option>
+                    <option value="cod_verify">COD Verification</option>
+                    <option value="order_shipped">Shipping Update</option>
+                    <option value="abandoned_cart">Abandoned Cart Recovery</option>
+                    <option value="new_lead">New Lead Instant Reply</option>
+                  </select>
+                </div>
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-gray-700 mb-1">
+                  WhatsApp Message (supports <code className="bg-gray-200 px-1 rounded">&#123;&#123;name&#125;&#125;</code> and <code className="bg-gray-200 px-1 rounded">&#123;&#123;order_id&#125;&#125;</code>) *
+                </label>
+                <textarea
+                  rows={2}
+                  required
+                  value={trigForm.message_text}
+                  onChange={(e) => setTrigForm({ ...trigForm, message_text: e.target.value })}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-xl text-xs bg-white outline-none focus:ring-2 focus:ring-emerald-500"
+                />
+              </div>
+              <button
+                type="submit"
+                disabled={savingTrig}
+                className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition-colors disabled:opacity-50"
+              >
+                {savingTrig ? 'Generating URL...' : '+ Generate Integration Webhook URL'}
+              </button>
+            </form>
+
+            <div className="space-y-3">
+              {triggers.length === 0 ? (
+                <p className="text-xs text-gray-500 text-center py-6">No incoming triggers created yet. Create one above to get your Shopify / WooCommerce / Zapier URL!</p>
+              ) : (
+                triggers.map((t) => {
+                  const webhookUrl = `${apiBaseUrl}/api/developer/trigger/${t.trigger_key}`
+                  return (
+                    <div key={t.id} className="p-4 rounded-xl border border-gray-200 bg-white space-y-2">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex items-center gap-2">
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase bg-emerald-100 text-emerald-800">
+                            {t.platform}
+                          </span>
+                          <span className="font-bold text-sm text-gray-900">{t.name}</span>
+                          <span className="text-[11px] text-gray-400">({t.hit_count || 0} hits)</span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteTrigger(t.id)}
+                          className="p-1.5 text-red-500 hover:bg-red-50 rounded-lg"
+                        >
+                          <Trash2 size={15} />
+                        </button>
+                      </div>
+                      <div className="flex items-center gap-2 bg-gray-50 p-2 rounded-lg border border-gray-200">
+                        <code className="text-[11px] font-mono text-gray-700 truncate flex-1">{webhookUrl}</code>
+                        <button
+                          type="button"
+                          onClick={() => copyToClipboard(webhookUrl)}
+                          className="px-2.5 py-1 bg-brand-blue text-white rounded-md text-[11px] font-bold shrink-0"
+                        >
+                          Copy URL
+                        </button>
+                      </div>
+                      <p className="text-xs text-gray-600">{t.message_text}</p>
+                    </div>
+                  )
+                })
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* TAB 5: CTWA ADS TRACKING & GREEN TICK TRACKER */}
+      {activeTab === 'growth' && (
+        <div className="grid lg:grid-cols-2 gap-6">
+          {/* Click-to-WhatsApp Ads Tracker */}
+          <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-6 space-y-4">
+            <div>
+              <h2 className="text-base font-bold text-brand-dark flex items-center gap-2">
+                <Megaphone size={18} className="text-sky-600" />
+                Click-to-WhatsApp Ads (CTWA) Leads
+              </h2>
+              <p className="text-xs text-gray-500 mt-0.5">
+                Automatically tracks customers who click your Facebook / Instagram Ads and message you on WhatsApp.
+              </p>
+            </div>
+            {ctwaLeads.length === 0 ? (
+              <div className="p-6 text-center bg-gray-50 rounded-xl border border-gray-100 text-xs text-gray-500">
+                No CTWA Ad leads captured yet. Run a Click-to-WhatsApp campaign in Meta Ads Manager — referral attribution will appear here automatically!
+              </div>
+            ) : (
+              <div className="space-y-2 max-h-96 overflow-y-auto">
+                {ctwaLeads.map((lead) => (
+                  <div key={lead.id} className="p-3 rounded-xl border border-gray-200 bg-sky-50/40 text-xs space-y-1">
+                    <div className="flex items-center justify-between font-bold text-gray-900">
+                      <span>{lead.contact_name || lead.phone}</span>
+                      <span className="text-[10px] text-gray-400">{new Date(lead.created_at).toLocaleString()}</span>
+                    </div>
+                    <p className="font-mono text-[11px] text-gray-600">{lead.phone}</p>
+                    {lead.headline && <p className="text-sky-800 font-semibold">Ad: {lead.headline}</p>}
+                    {lead.source_id && <p className="text-[10px] text-gray-500">Ad ID: {lead.source_id}</p>}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Official Green / Blue Tick Verification Tracker */}
+          <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-6 space-y-4">
+            {(() => {
+              const steps = [
+                { id: 'bv', title: '1. Meta Business Verification Approved', desc: 'Upload GST / MSME / Incorporation docs in Meta Business Suite Security Center.' },
+                { id: 'tfa', title: '2. Two-Factor Authentication (2FA) Enabled', desc: 'Enable 2FA PIN on your WhatsApp Business Phone Number in WhatsApp Manager.' },
+                { id: 'dn', title: '3. Official Display Name Approved', desc: 'Brand Display Name must match your website domain and legal documents.' },
+                { id: 'qr', title: '4. High Quality Rating (Green) & Tier 2+', desc: 'Maintain Green quality rating with active broadcasts & low block rate.' },
+                { id: 'pr', title: '5. 3–5 Organic Media / PR Links Ready', desc: 'Meta checks Google News / press articles for brand notability before granting the Official Badge.' },
+              ]
+              const doneCount = steps.filter((s) => greenTickChecks[s.id]).length
+              const pct = Math.round((doneCount / steps.length) * 100)
+              return (
+                <>
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <h2 className="text-base font-bold text-brand-dark flex items-center gap-2">
+                        <Award size={18} className="text-emerald-600" />
+                        Official Blue/Green Tick Tracker
+                      </h2>
+                      <p className="text-xs text-gray-500 mt-0.5">Step-by-step Meta Official Business Account readiness</p>
+                    </div>
+                    <span className="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold">
+                      {pct}% Ready
+                    </span>
+                  </div>
+                  <div className="w-full bg-gray-100 h-2 rounded-full overflow-hidden">
+                    <div className="bg-emerald-500 h-2 transition-all" style={{ width: `${pct}%` }} />
+                  </div>
+                  <div className="space-y-2.5">
+                    {steps.map((s) => (
+                      <label
+                        key={s.id}
+                        className={`flex items-start gap-3 p-3 rounded-xl border cursor-pointer transition-colors ${
+                          greenTickChecks[s.id] ? 'bg-emerald-50/60 border-emerald-200' : 'bg-gray-50 border-gray-200'
+                        }`}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={Boolean(greenTickChecks[s.id])}
+                          onChange={() => toggleGreenTickStep(s.id)}
+                          className="mt-0.5 accent-emerald-600"
+                        />
+                        <div>
+                          <div className="text-xs font-bold text-gray-900 flex items-center gap-1.5">
+                            {s.title}
+                            {greenTickChecks[s.id] && <CheckCircle2 size={13} className="text-emerald-600" />}
+                          </div>
+                          <p className="text-[11px] text-gray-500 mt-0.5">{s.desc}</p>
+                        </div>
+                      </label>
+                    ))}
+                  </div>
+                </>
+              )
+            })()}
           </div>
         </div>
       )}

@@ -284,4 +284,185 @@ router.get('/v1/templates', apiKeyAuth, async (req, res) => {
   }
 });
 
+// ==========================================
+// 4. E-COMMERCE & AUTOMATION INCOMING TRIGGERS (Shopify, WooCommerce, Sheets, Pabbly/Zapier)
+// ==========================================
+router.get('/triggers', auth, async (req, res) => {
+  try {
+    const { data, error } = await supabaseAdmin
+      .from('integration_triggers')
+      .select('*')
+      .eq('user_id', req.user.id)
+      .order('created_at', { ascending: false });
+
+    if (error) return res.json([]);
+    res.json(data || []);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+router.post('/triggers', auth, async (req, res) => {
+  const { name, platform, event_type, message_text } = req.body;
+  if (!name || !platform || !message_text) {
+    return res.status(400).json({ error: 'Name, platform, and message text are required.' });
+  }
+
+  try {
+    const triggerKey = `trig_${crypto.randomBytes(12).toString('hex')}`;
+    const { data, error } = await supabaseAdmin
+      .from('integration_triggers')
+      .insert({
+        user_id: req.user.id,
+        name: String(name).trim(),
+        platform: String(platform).trim().toLowerCase(),
+        trigger_key: triggerKey,
+        event_type: event_type ? String(event_type).trim() : 'order_created',
+        message_text: String(message_text).trim(),
+        is_active: true,
+      })
+      .select()
+      .single();
+
+    if (error) throw error;
+    res.json({ success: true, trigger: data });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+router.delete('/triggers/:id', auth, async (req, res) => {
+  try {
+    const { error } = await supabaseAdmin
+      .from('integration_triggers')
+      .delete()
+      .eq('id', req.params.id)
+      .eq('user_id', req.user.id);
+
+    if (error) throw error;
+    res.json({ success: true });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// Public Incoming Webhook Receiver for Shopify / WooCommerce / Google Sheets / Pabbly / Zapier / Make
+router.post('/trigger/:triggerKey', async (req, res) => {
+  try {
+    const { data: trig, error } = await supabaseAdmin
+      .from('integration_triggers')
+      .select('*')
+      .eq('trigger_key', req.params.triggerKey)
+      .eq('is_active', true)
+      .maybeSingle();
+
+    if (error || !trig) {
+      return res.status(404).json({ error: 'Active integration trigger not found.' });
+    }
+
+    const body = req.body || {};
+    const rawPhone =
+      body.phone ||
+      body.mobile ||
+      body.whatsapp ||
+      body.number ||
+      body.billing_address?.phone ||
+      body.shipping_address?.phone ||
+      body.customer?.phone ||
+      body.billing?.phone ||
+      '';
+
+    let cleanPhone = String(rawPhone).trim().replace(/[\s\-\(\)\+]/g, '');
+    if (cleanPhone.length === 10) cleanPhone = '91' + cleanPhone;
+    if (!cleanPhone || cleanPhone.length < 8) {
+      return res.status(400).json({ error: 'No valid customer phone number found in webhook payload.' });
+    }
+
+    const customerName =
+      body.name ||
+      body.customer_name ||
+      body.full_name ||
+      body.customer?.first_name ||
+      body.billing_address?.first_name ||
+      body.billing?.first_name ||
+      'Customer';
+
+    const orderId = body.order_number || body.order_id || body.id || body.number || '';
+
+    const finalBody = String(trig.message_text || '')
+      .replace(/\{\{name\}\}/g, String(customerName))
+      .replace(/\{\{order_id\}\}/g, String(orderId));
+
+    // Resolve user's WhatsApp config
+    const { data: userRow } = await supabaseAdmin
+      .from('users')
+      .select('whatsapp_phone_number_id, whatsapp_waba_id, whatsapp_access_token')
+      .eq('id', trig.user_id)
+      .maybeSingle();
+
+    const phoneId = userRow?.whatsapp_phone_number_id || process.env.WHATSAPP_PHONE_NUMBER_ID;
+    const accessToken = userRow?.whatsapp_access_token || process.env.WHATSAPP_ACCESS_TOKEN;
+    const wabaId = userRow?.whatsapp_waba_id || process.env.WHATSAPP_WABA_ID;
+
+    const payload = {
+      messaging_product: 'whatsapp',
+      to: cleanPhone,
+      type: 'text',
+      text: { body: finalBody },
+    };
+
+    const waRes = await axios.post(
+      `https://graph.facebook.com/v18.0/${phoneId}/messages`,
+      payload,
+      { headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' } }
+    );
+
+    await supabaseAdmin.from('messages').insert({
+      user_id: trig.user_id,
+      wa_account_id: wabaId,
+      from_number: phoneId,
+      to_number: cleanPhone,
+      message_type: 'text',
+      direction: 'outbound',
+      content: payload,
+      billing_category: 'utility',
+      status: 'sent',
+      whatsapp_message_id: waRes.data?.messages?.[0]?.id || null,
+      sent_at: new Date().toISOString(),
+    });
+
+    await supabaseAdmin
+      .from('integration_triggers')
+      .update({
+        hit_count: (trig.hit_count || 0) + 1,
+        last_triggered_at: new Date().toISOString(),
+      })
+      .eq('id', trig.id);
+
+    res.json({ success: true, to: cleanPhone, message: 'Triggered WhatsApp notification sent!' });
+  } catch (err) {
+    console.error('Integration trigger execution error:', err.response?.data || err.message);
+    res.status(500).json({ error: err.response?.data?.error?.message || err.message });
+  }
+});
+
+// ==========================================
+// 5. CLICK-TO-WHATSAPP ADS (CTWA) LEADS
+// ==========================================
+router.get('/ctwa-leads', auth, async (req, res) => {
+  try {
+    const { data, error } = await supabaseAdmin
+      .from('ctwa_leads')
+      .select('*')
+      .eq('user_id', req.user.id)
+      .order('created_at', { ascending: false })
+      .limit(100);
+
+    if (error) return res.json([]);
+    res.json(data || []);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 module.exports = router;

@@ -21,6 +21,8 @@ import {
   MessageSquare,
   Send,
   X,
+  Zap,
+  Clock,
 } from 'lucide-react';
 
 export default function AiAgent() {
@@ -62,6 +64,25 @@ export default function AiAgent() {
   ]);
   const [testInput, setTestInput] = useState('');
   const [testSending, setTestSending] = useState(false);
+
+  // Bot Mode Switch ('ai' | 'keywords' | 'drip') + No-Code Keyword Rules + Drip Sequences state
+  const [botTab, setBotTab] = useState('ai');
+  const [keywordRules, setKeywordRules] = useState([]);
+  const [kwForm, setKwForm] = useState({ keyword: '', match_type: 'contains', reply_text: '' });
+  const [savingKw, setSavingKw] = useState(false);
+
+  const [dripSequences, setDripSequences] = useState([]);
+  const [dripName, setDripName] = useState('');
+  const [dripTriggerTag, setDripTriggerTag] = useState('');
+  const [dripSteps, setDripSteps] = useState([
+    { delay_hours: 0, message_text: 'Hi {{name}}, thanks for connecting with us! Let us know how we can help.' },
+    { delay_hours: 24, message_text: 'Hi {{name}}, just checking in! Did you get a chance to review our offer?' },
+  ]);
+  const [savingDrip, setSavingDrip] = useState(false);
+  const [enrollModalSeq, setEnrollModalSeq] = useState(null);
+  const [enrollPhones, setEnrollPhones] = useState('');
+  const [enrollTag, setEnrollTag] = useState('');
+  const [enrolling, setEnrolling] = useState(false);
 
   const handleSendTestMessage = async (e) => {
     e.preventDefault();
@@ -107,9 +128,135 @@ export default function AiAgent() {
     }
   };
 
+  const fetchKeywordRules = async () => {
+    try {
+      const res = await api.get('/api/whatsapp/keyword-flows');
+      setKeywordRules(res.data || []);
+    } catch {
+      // ignore if table not yet migrated
+    }
+  };
+
+  const fetchDripSequences = async () => {
+    try {
+      const res = await api.get('/api/whatsapp/drip-sequences');
+      setDripSequences(res.data || []);
+    } catch {
+      // ignore if table not yet migrated
+    }
+  };
+
   useEffect(() => {
     fetchAgentData();
+    fetchKeywordRules();
+    fetchDripSequences();
   }, []);
+
+  const handleCreateDripSequence = async (e) => {
+    e.preventDefault();
+    if (!dripName.trim()) return toast.error('Sequence name is required.');
+    setSavingDrip(true);
+    try {
+      await api.post('/api/whatsapp/drip-sequences', {
+        name: dripName.trim(),
+        trigger_tag: dripTriggerTag.trim(),
+        steps: dripSteps,
+      });
+      toast.success('Drip sequence created!');
+      setDripName('');
+      setDripTriggerTag('');
+      fetchDripSequences();
+    } catch (err) {
+      toast.error(err.response?.data?.error || 'Failed to create drip sequence');
+    } finally {
+      setSavingDrip(false);
+    }
+  };
+
+  const handleToggleDrip = async (seq) => {
+    try {
+      await api.patch(`/api/whatsapp/drip-sequences/${seq.id}`, { is_active: !seq.is_active });
+      fetchDripSequences();
+    } catch {
+      toast.error('Failed to update sequence');
+    }
+  };
+
+  const handleDeleteDrip = async (id) => {
+    if (!window.confirm('Delete this drip sequence and all active enrollments?')) return;
+    try {
+      await api.delete(`/api/whatsapp/drip-sequences/${id}`);
+      toast.success('Drip sequence deleted');
+      fetchDripSequences();
+    } catch {
+      toast.error('Failed to delete sequence');
+    }
+  };
+
+  const handleEnrollContacts = async (e) => {
+    e.preventDefault();
+    if (!enrollModalSeq) return;
+    const phones = enrollPhones
+      .split(/[\n,]+/)
+      .map((p) => p.trim())
+      .filter(Boolean);
+    if (phones.length === 0 && !enrollTag.trim()) {
+      return toast.error('Enter phone numbers or a contact tag to enroll.');
+    }
+    setEnrolling(true);
+    try {
+      const res = await api.post(`/api/whatsapp/drip-sequences/${enrollModalSeq.id}/enroll`, {
+        phones: phones.length > 0 ? phones : undefined,
+        tag: enrollTag.trim() || undefined,
+      });
+      toast.success(`Enrolled ${res.data?.enrolledCount || 0} contacts into "${enrollModalSeq.name}"!`);
+      setEnrollModalSeq(null);
+      setEnrollPhones('');
+      setEnrollTag('');
+    } catch (err) {
+      toast.error(err.response?.data?.error || 'Failed to enroll contacts');
+    } finally {
+      setEnrolling(false);
+    }
+  };
+
+  const handleAddKeywordRule = async (e) => {
+    e.preventDefault();
+    if (!kwForm.keyword.trim() || !kwForm.reply_text.trim()) {
+      return toast.error('Trigger keyword and reply text are required.');
+    }
+    setSavingKw(true);
+    try {
+      await api.post('/api/whatsapp/keyword-flows', kwForm);
+      toast.success('Keyword rule added!');
+      setKwForm({ keyword: '', match_type: 'contains', reply_text: '' });
+      fetchKeywordRules();
+    } catch (err) {
+      toast.error(err.response?.data?.error || 'Failed to add rule');
+    } finally {
+      setSavingKw(false);
+    }
+  };
+
+  const handleToggleKeywordRule = async (rule) => {
+    try {
+      await api.patch(`/api/whatsapp/keyword-flows/${rule.id}`, { is_active: !rule.is_active });
+      fetchKeywordRules();
+    } catch {
+      toast.error('Failed to update rule');
+    }
+  };
+
+  const handleDeleteKeywordRule = async (id) => {
+    if (!window.confirm('Delete this keyword auto-reply rule?')) return;
+    try {
+      await api.delete(`/api/whatsapp/keyword-flows/${id}`);
+      toast.success('Rule deleted');
+      fetchKeywordRules();
+    } catch {
+      toast.error('Failed to delete rule');
+    }
+  };
 
   // Poll status while agent is in 'crawling' state
   useEffect(() => {
@@ -250,27 +397,383 @@ export default function AiAgent() {
     );
   }
 
-  // Locked View for Starter / Free Trial
+  // Reusable Drip / Automated Follow-up Sequences Panel
+  const renderDripSequencesPanel = () => (
+    <div className="space-y-6">
+      <div className="bg-white rounded-2xl p-6 border border-gray-200 shadow-xs space-y-5">
+        <div className="flex items-center gap-3 border-b border-gray-100 pb-4">
+          <div className="p-2 bg-blue-100 text-brand-blue rounded-xl">
+            <Clock className="w-5 h-5" />
+          </div>
+          <div>
+            <h2 className="text-base font-bold text-gray-900">Automated Drip Follow-up Sequences</h2>
+            <p className="text-xs text-gray-500">
+              Schedule multi-day follow-up messages (e.g., Immediate, Day 1, Day 3, Day 5). Supports <code className="bg-gray-100 px-1 rounded">&#123;&#123;name&#125;&#125;</code> personalization!
+            </p>
+          </div>
+        </div>
+
+        <form onSubmit={handleCreateDripSequence} className="space-y-4">
+          <div className="grid sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-bold text-gray-700 mb-1">Sequence Name *</label>
+              <input
+                type="text"
+                required
+                value={dripName}
+                onChange={(e) => setDripName(e.target.value)}
+                placeholder="e.g. New Lead 5-Day Nurture"
+                className="w-full px-3.5 py-2 border border-gray-300 rounded-xl text-xs outline-none focus:ring-2 focus:ring-brand-blue"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-bold text-gray-700 mb-1">Target Tag (Optional)</label>
+              <input
+                type="text"
+                value={dripTriggerTag}
+                onChange={(e) => setDripTriggerTag(e.target.value)}
+                placeholder="e.g. Website Lead"
+                className="w-full px-3.5 py-2 border border-gray-300 rounded-xl text-xs outline-none focus:ring-2 focus:ring-brand-blue"
+              />
+            </div>
+          </div>
+
+          <div className="space-y-2.5">
+            <div className="flex items-center justify-between">
+              <label className="block text-xs font-bold text-gray-700">Follow-up Steps</label>
+              <button
+                type="button"
+                onClick={() => setDripSteps([...dripSteps, { delay_hours: 48, message_text: '' }])}
+                className="text-xs font-bold text-brand-blue hover:underline flex items-center gap-1"
+              >
+                <PlusCircle className="w-3.5 h-3.5" />
+                Add Step
+              </button>
+            </div>
+            {dripSteps.map((step, idx) => (
+              <div key={idx} className="p-3 bg-gray-50 border border-gray-200 rounded-xl space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] font-bold text-gray-700">Step {idx + 1}</span>
+                  <div className="flex items-center gap-2">
+                    <label className="text-[11px] text-gray-500">Delay (hours):</label>
+                    <input
+                      type="number"
+                      min={0}
+                      value={step.delay_hours}
+                      onChange={(e) => {
+                        const next = [...dripSteps];
+                        next[idx].delay_hours = Number(e.target.value);
+                        setDripSteps(next);
+                      }}
+                      className="w-20 px-2 py-1 border border-gray-300 rounded-lg text-xs font-bold bg-white"
+                    />
+                    {dripSteps.length > 1 && (
+                      <button
+                        type="button"
+                        onClick={() => setDripSteps(dripSteps.filter((_, i) => i !== idx))}
+                        className="text-red-500 hover:text-red-700 p-1"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
+                </div>
+                <textarea
+                  rows={2}
+                  required
+                  value={step.message_text}
+                  onChange={(e) => {
+                    const next = [...dripSteps];
+                    next[idx].message_text = e.target.value;
+                    setDripSteps(next);
+                  }}
+                  placeholder="Message text (use {{name}} for contact name)..."
+                  className="w-full px-3 py-2 border border-gray-300 rounded-xl text-xs bg-white outline-none focus:ring-2 focus:ring-brand-blue"
+                />
+              </div>
+            ))}
+          </div>
+
+          <button
+            type="submit"
+            disabled={savingDrip}
+            className="px-5 py-2.5 bg-brand-blue hover:bg-blue-700 text-white rounded-xl text-xs font-bold transition-colors disabled:opacity-50"
+          >
+            {savingDrip ? 'Creating...' : '+ Create Drip Sequence'}
+          </button>
+        </form>
+      </div>
+
+      <div className="bg-white rounded-2xl p-6 border border-gray-200 shadow-xs space-y-4">
+        <h3 className="text-sm font-bold text-gray-900">Your Drip Sequences ({dripSequences.length})</h3>
+        {dripSequences.length === 0 ? (
+          <p className="text-xs text-gray-500 py-4 text-center">No drip sequences yet. Create your first follow-up sequence above!</p>
+        ) : (
+          <div className="space-y-3">
+            {dripSequences.map((seq) => (
+              <div key={seq.id} className="p-4 rounded-xl border border-gray-200 bg-gray-50/70 space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <span className="font-bold text-sm text-gray-900">{seq.name}</span>
+                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${seq.is_active ? 'bg-emerald-100 text-emerald-700' : 'bg-gray-200 text-gray-600'}`}>
+                        {seq.is_active ? 'Active' : 'Paused'}
+                      </span>
+                      {seq.trigger_tag && (
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-100 text-brand-blue">
+                          Tag: {seq.trigger_tag}
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-[11px] text-gray-500 mt-0.5">
+                      {(seq.steps || []).length} automated steps
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEnrollModalSeq(seq);
+                        setEnrollTag(seq.trigger_tag || '');
+                      }}
+                      className="px-3 py-1.5 rounded-lg text-xs font-bold bg-brand-orange text-white hover:bg-orange-600"
+                    >
+                      + Enroll Contacts
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleToggleDrip(seq)}
+                      className="px-2.5 py-1.5 rounded-lg text-[11px] font-bold border border-gray-200 bg-white hover:bg-gray-100"
+                    >
+                      {seq.is_active ? 'Pause' : 'Resume'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteDrip(seq.id)}
+                      className="p-1.5 text-red-500 hover:bg-red-50 rounded-lg"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Enroll Contacts Modal */}
+      {enrollModalSeq && (
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-xs flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-2xl shadow-xl w-full max-w-md p-6 space-y-4">
+            <div className="flex items-center justify-between border-b border-gray-100 pb-3">
+              <div>
+                <h3 className="font-bold text-gray-900 text-sm">Enroll Contacts in Drip</h3>
+                <p className="text-xs text-gray-500">{enrollModalSeq.name}</p>
+              </div>
+              <button type="button" onClick={() => setEnrollModalSeq(null)} className="text-gray-400 hover:text-gray-600">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <form onSubmit={handleEnrollContacts} className="space-y-3">
+              <div>
+                <label className="block text-xs font-bold text-gray-700 mb-1">Enroll by Contact Tag</label>
+                <input
+                  type="text"
+                  value={enrollTag}
+                  onChange={(e) => setEnrollTag(e.target.value)}
+                  placeholder="e.g. VIP, Website Lead"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-xl text-xs outline-none focus:ring-2 focus:ring-brand-blue"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-gray-700 mb-1">Or Paste Phone Numbers (one per line)</label>
+                <textarea
+                  rows={4}
+                  value={enrollPhones}
+                  onChange={(e) => setEnrollPhones(e.target.value)}
+                  placeholder="919876543210"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-xl font-mono text-xs outline-none focus:ring-2 focus:ring-brand-blue"
+                />
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button type="button" onClick={() => setEnrollModalSeq(null)} className="px-4 py-2 text-xs font-semibold text-gray-600 hover:bg-gray-100 rounded-xl">
+                  Cancel
+                </button>
+                <button type="submit" disabled={enrolling} className="px-5 py-2 bg-brand-blue text-white rounded-xl text-xs font-bold hover:bg-blue-700 disabled:opacity-50">
+                  {enrolling ? 'Enrolling...' : 'Start Sequence'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+
+  // Reusable Keyword & Menu Bot Panel
+  const renderKeywordBotPanel = () => (
+    <div className="space-y-6">
+      <div className="bg-white rounded-2xl p-6 border border-gray-200 shadow-xs space-y-5">
+        <div className="flex items-center gap-3 border-b border-gray-100 pb-4">
+          <div className="p-2 bg-amber-100 text-amber-700 rounded-xl">
+            <Zap className="w-5 h-5" />
+          </div>
+          <div>
+            <h2 className="text-base font-bold text-gray-900">No-Code Keyword &amp; Menu Auto-Reply Bot</h2>
+            <p className="text-xs text-gray-500">
+              Reply instantly when customers send keywords like <code className="bg-gray-100 px-1 rounded">hi</code>, <code className="bg-gray-100 px-1 rounded">price</code>, <code className="bg-gray-100 px-1 rounded">1</code>, or <code className="bg-gray-100 px-1 rounded">2</code>. Runs before AI Agent!
+            </p>
+          </div>
+        </div>
+
+        <form onSubmit={handleAddKeywordRule} className="space-y-4">
+          <div className="grid sm:grid-cols-3 gap-3">
+            <div className="sm:col-span-2">
+              <label className="block text-xs font-bold text-gray-700 mb-1">Trigger Keyword *</label>
+              <input
+                type="text"
+                required
+                value={kwForm.keyword}
+                onChange={(e) => setKwForm({ ...kwForm, keyword: e.target.value })}
+                placeholder="e.g. hi, price, menu, 1"
+                className="w-full px-3.5 py-2 border border-gray-300 rounded-xl text-xs outline-none focus:ring-2 focus:ring-brand-orange"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-bold text-gray-700 mb-1">Match Type</label>
+              <select
+                value={kwForm.match_type}
+                onChange={(e) => setKwForm({ ...kwForm, match_type: e.target.value })}
+                className="w-full px-3 py-2 border border-gray-300 rounded-xl text-xs font-semibold bg-white outline-none"
+              >
+                <option value="contains">Contains Keyword</option>
+                <option value="exact">Exact Match</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-xs font-bold text-gray-700 mb-1">Auto-Reply Message *</label>
+            <textarea
+              rows={3}
+              required
+              value={kwForm.reply_text}
+              onChange={(e) => setKwForm({ ...kwForm, reply_text: e.target.value })}
+              placeholder={"Welcome! Reply with:\n1 - View Pricing\n2 - Book Free Demo\n3 - Talk to Support"}
+              className="w-full px-3.5 py-2 border border-gray-300 rounded-xl text-xs outline-none focus:ring-2 focus:ring-brand-orange"
+            />
+          </div>
+
+          <button
+            type="submit"
+            disabled={savingKw}
+            className="px-5 py-2.5 bg-brand-orange hover:bg-orange-600 text-white font-bold text-xs rounded-xl shadow-xs disabled:opacity-50"
+          >
+            {savingKw ? 'Saving Rule...' : '+ Add Keyword Rule'}
+          </button>
+        </form>
+      </div>
+
+      <div className="bg-white rounded-2xl border border-gray-200 shadow-xs overflow-hidden">
+        <div className="px-6 py-4 border-b border-gray-100 flex items-center justify-between">
+          <h3 className="font-bold text-sm text-gray-900">Active Keyword Rules ({keywordRules.length})</h3>
+        </div>
+        {keywordRules.length === 0 ? (
+          <div className="p-8 text-center text-xs text-gray-400">
+            No keyword rules added yet. Add your first menu or keyword reply above!
+          </div>
+        ) : (
+          <div className="divide-y divide-gray-100">
+            {keywordRules.map((rule) => (
+              <div key={rule.id} className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-gray-50">
+                <div className="space-y-1 min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="px-2.5 py-0.5 rounded-full bg-orange-100 text-brand-orange font-mono font-bold text-xs">
+                      {rule.keyword}
+                    </span>
+                    <span className="text-[10px] font-bold uppercase text-gray-500 bg-gray-100 px-2 py-0.5 rounded-full">
+                      {rule.match_type}
+                    </span>
+                    <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                      rule.is_active ? 'bg-emerald-100 text-emerald-700' : 'bg-gray-100 text-gray-500'
+                    }`}>
+                      {rule.is_active ? 'Active' : 'Paused'}
+                    </span>
+                  </div>
+                  <p className="text-xs text-gray-700 whitespace-pre-wrap">{rule.reply_text}</p>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => handleToggleKeywordRule(rule)}
+                    className="px-3 py-1.5 border border-gray-200 rounded-lg text-xs font-bold text-gray-700 hover:bg-gray-100"
+                  >
+                    {rule.is_active ? 'Pause' : 'Enable'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleDeleteKeywordRule(rule.id)}
+                    className="p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+
+  // Locked View for Starter / Free Trial (AI Agent locked, Keyword Menu Bot still available!)
   if (isLocked) {
     return (
       <div className="space-y-6">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900 flex items-center gap-2">
-            <Bot className="w-7 h-7 text-brand-orange" />
-            AI Agent Assistant
-          </h1>
-          <p className="text-gray-600 text-sm mt-1">
-            Automatically answer customer WhatsApp inquiries 24/7 using OpenAI trained on your website or custom business text.
-          </p>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h1 className="text-2xl font-bold text-gray-900 flex items-center gap-2">
+              <Bot className="w-7 h-7 text-brand-orange" />
+              AI Agent &amp; Keyword Bot
+            </h1>
+            <p className="text-gray-600 text-sm mt-1">
+              Automate replies 24/7 with Keyword Menu rules or OpenAI Smart Agent.
+            </p>
+          </div>
+          <div className="inline-flex p-1 bg-gray-100 rounded-xl border border-gray-200 gap-1 self-start flex-wrap">
+            <button
+              type="button"
+              onClick={() => setBotTab('ai')}
+              className={`px-3.5 py-1.5 rounded-lg text-xs font-bold ${botTab === 'ai' ? 'bg-white text-brand-dark shadow-2xs' : 'text-gray-600'}`}
+            >
+              🤖 AI Agent
+            </button>
+            <button
+              type="button"
+              onClick={() => setBotTab('keywords')}
+              className={`px-3.5 py-1.5 rounded-lg text-xs font-bold ${botTab === 'keywords' ? 'bg-brand-orange text-white shadow-2xs' : 'text-gray-600'}`}
+            >
+              ⚡ Keyword Bot ({keywordRules.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setBotTab('drip')}
+              className={`px-3.5 py-1.5 rounded-lg text-xs font-bold ${botTab === 'drip' ? 'bg-brand-blue text-white shadow-2xs' : 'text-gray-600'}`}
+            >
+              ⏱️ Drip Sequences ({dripSequences.length})
+            </button>
+          </div>
         </div>
 
+        {botTab === 'keywords' ? renderKeywordBotPanel() : botTab === 'drip' ? renderDripSequencesPanel() : (
         <div className="bg-gradient-to-br from-amber-50 to-orange-50 border border-orange-200 rounded-2xl p-8 text-center max-w-3xl mx-auto shadow-sm">
           <div className="w-16 h-16 bg-white rounded-full flex items-center justify-center mx-auto mb-4 text-brand-orange shadow-md border border-orange-100">
             <Lock className="w-8 h-8" />
           </div>
           <h2 className="text-2xl font-bold text-gray-900">AI Agent Feature is Locked</h2>
           <p className="text-gray-600 mt-2 max-w-lg mx-auto text-sm leading-relaxed">
-            Your current plan (<span className="font-semibold capitalize text-brand-blue">{plan}</span>) does not include the AI WhatsApp Assistant. Upgrade to <b>Growth</b> or <b>Pro</b> to launch your custom AI agent.
+            Your current plan (<span className="font-semibold capitalize text-brand-blue">{plan}</span>) does not include the AI WhatsApp Assistant. Upgrade to <b>Growth</b> or <b>Pro</b> to launch your custom AI agent — or use our free <b>Keyword Bot</b> tab above!
           </p>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-6 max-w-xl mx-auto text-left">
@@ -293,12 +796,40 @@ export default function AiAgent() {
             Upgrade Plan Now
           </button>
         </div>
+        )}
       </div>
     );
   }
 
   return (
     <div className="space-y-6">
+      {/* Mode Switcher */}
+      <div className="inline-flex p-1 bg-gray-100 rounded-xl border border-gray-200 gap-1 flex-wrap">
+        <button
+          type="button"
+          onClick={() => setBotTab('ai')}
+          className={`px-4 py-2 rounded-lg text-xs font-bold transition-all ${botTab === 'ai' ? 'bg-white text-brand-dark shadow-2xs' : 'text-gray-600'}`}
+        >
+          🤖 AI Smart Agent
+        </button>
+        <button
+          type="button"
+          onClick={() => setBotTab('keywords')}
+          className={`px-4 py-2 rounded-lg text-xs font-bold transition-all ${botTab === 'keywords' ? 'bg-brand-orange text-white shadow-2xs' : 'text-gray-600'}`}
+        >
+          ⚡ Keyword &amp; Menu Bot ({keywordRules.length})
+        </button>
+        <button
+          type="button"
+          onClick={() => setBotTab('drip')}
+          className={`px-4 py-2 rounded-lg text-xs font-bold transition-all ${botTab === 'drip' ? 'bg-brand-blue text-white shadow-2xs' : 'text-gray-600'}`}
+        >
+          ⏱️ Drip Sequences ({dripSequences.length})
+        </button>
+      </div>
+
+      {botTab === 'keywords' ? renderKeywordBotPanel() : botTab === 'drip' ? renderDripSequencesPanel() : (
+      <>
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
@@ -759,6 +1290,8 @@ export default function AiAgent() {
             </form>
           </div>
         </div>
+      )}
+        </>
       )}
     </div>
   );

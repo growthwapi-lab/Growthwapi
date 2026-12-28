@@ -1,9 +1,9 @@
 import { useState, useEffect } from 'react'
 import {
   Send, Users, FileText, Clock, CheckCircle2, Zap, LayoutTemplate,
-  UserCheck, CheckSquare, Square, Search, X, Filter
+  UserCheck, CheckSquare, Square, Search, X, Filter, Download, Calendar, RotateCcw, Trash2
 } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import api from '../../lib/api'
 import toast from 'react-hot-toast'
 
@@ -16,11 +16,16 @@ export default function Broadcast() {
   const [loading, setLoading] = useState(false)
   const [broadcastHistory, setBroadcastHistory] = useState([])
   const [loadingHistory, setLoadingHistory] = useState(true)
+  const [lastCampaignReport, setLastCampaignReport] = useState(null)
+  const [scheduleEnabled, setScheduleEnabled] = useState(false)
+  const [scheduledAt, setScheduledAt] = useState('')
 
   // Template Broadcast State
   const [approvedTemplates, setApprovedTemplates] = useState([])
   const [selectedTemplate, setSelectedTemplate] = useState(null)
   const [templateVars, setTemplateVars] = useState({})
+  const [templateVarModes, setTemplateVarModes] = useState({}) // { '1': 'contact_name' | 'static' }
+  const [templateVarFallbacks, setTemplateVarFallbacks] = useState({}) // { '1': 'Customer' }
   const [headerMediaUrl, setHeaderMediaUrl] = useState('')
   const [loadingTemplates, setLoadingTemplates] = useState(false)
 
@@ -30,11 +35,48 @@ export default function Broadcast() {
   const [contactSearch, setContactSearch] = useState('')
   const [selectedTagFilter, setSelectedTagFilter] = useState('ALL')
 
+  const location = useLocation()
+
   useEffect(() => {
     fetchBroadcasts()
     fetchApprovedTemplates()
     fetchContactsList()
   }, [])
+
+  useEffect(() => {
+    const hasActiveQueue = broadcastHistory.some(
+      (b) => b.status === 'queued' || b.status === 'processing'
+    )
+    if (!hasActiveQueue) return
+    const timer = setInterval(() => {
+      fetchBroadcasts()
+    }, 4000)
+    return () => clearInterval(timer)
+  }, [broadcastHistory])
+
+  useEffect(() => {
+    const segPhones = location.state?.segmentPhones
+    if (Array.isArray(segPhones) && segPhones.length > 0) {
+      const normalized = Array.from(
+        new Set(
+          segPhones
+            .map((p) => {
+              let clean = String(p).trim().replace(/[\s\-\(\)\+]/g, '')
+              if (clean.length === 10) clean = '91' + clean
+              return clean
+            })
+            .filter(Boolean)
+        )
+      )
+      if (normalized.length > 0) {
+        setNumbers(normalized.join('\n'))
+        if (location.state?.segmentLabel) {
+          setCampaignName(location.state.segmentLabel)
+        }
+        toast.success(`Loaded ${normalized.length} contacts from Smart Segment!`)
+      }
+    }
+  }, [location.state])
 
   const fetchContactsList = async () => {
     try {
@@ -123,19 +165,37 @@ export default function Broadcast() {
     // Extract variables {{1}}, {{2}} from body text
     const matches = template.body_text?.match(/\{\{(\d+)\}\}/g) || []
     const initialVars = {}
+    const initialModes = {}
+    const initialFallbacks = {}
     matches.forEach(m => {
       const num = m.replace(/[\{\}]/g, '')
       initialVars[num] = ''
+      // Default {{1}} to Contact's Saved Name for instant personalization
+      initialModes[num] = num === '1' ? 'contact_name' : 'static'
+      initialFallbacks[num] = 'Customer'
     })
     setTemplateVars(initialVars)
+    setTemplateVarModes(initialModes)
+    setTemplateVarFallbacks(initialFallbacks)
   }
 
-  // Generate preview text replacing {{1}}, {{2}} with actual filled inputs
+  // Generate preview text replacing {{1}}, {{2}} with contact name sample or filled inputs
   const getRenderedTemplateText = () => {
     if (!selectedTemplate) return ''
     let text = selectedTemplate.body_text || ''
+    const firstNumber = numbers.split('\n').map(n => n.trim().replace(/\D/g, '')).find(Boolean)
+    const sampleContact = firstNumber
+      ? contacts.find(c => {
+          const d = String(c.phone || '').replace(/\D/g, '')
+          return d === firstNumber || (firstNumber.length >= 10 && d.endsWith(firstNumber.slice(-10)))
+        })
+      : contacts[0]
+
     Object.keys(templateVars).forEach(num => {
-      const val = templateVars[num] || `{{${num}}}`
+      const mode = templateVarModes[num] || 'static'
+      const val = mode === 'contact_name'
+        ? (sampleContact?.name || templateVarFallbacks[num] || 'Customer')
+        : (templateVars[num] || `{{${num}}}`)
       text = text.replace(new RegExp(`\\{\\{${num}\\}\\}`, 'g'), val)
     })
     return text
@@ -166,19 +226,27 @@ export default function Broadcast() {
         return
       }
 
-      // Check if all variable inputs are filled
-      const varKeys = Object.keys(templateVars)
-      const missingVar = varKeys.find(k => !templateVars[k].trim())
+      // Check if all static variable inputs are filled
+      const varKeys = Object.keys(templateVars).sort((a, b) => Number(a) - Number(b))
+      const missingVar = varKeys.find(k => (templateVarModes[k] || 'static') === 'static' && !templateVars[k].trim())
       if (missingVar) {
         toast.error(`Please fill in value for variable {{${missingVar}}}`)
         return
       }
 
-      // Construct Meta component parameters
-      const parameters = varKeys.map(k => ({
-        type: 'text',
-        text: templateVars[k].trim()
-      }))
+      // Construct default components + per-contact variableMappings for backend personalization
+      const variableMappings = {}
+      const parameters = varKeys.map(k => {
+        const mode = templateVarModes[k] || 'static'
+        const fallback = (templateVarFallbacks[k] || 'Customer').trim() || 'Customer'
+        variableMappings[k] = mode === 'contact_name'
+          ? { mode: 'contact_name', fallback }
+          : { mode: 'static', value: templateVars[k].trim(), fallback }
+        return {
+          type: 'text',
+          text: mode === 'contact_name' ? fallback : templateVars[k].trim()
+        }
+      })
 
       const components = parameters.length > 0 ? [{ type: 'body', parameters }] : []
 
@@ -187,6 +255,13 @@ export default function Broadcast() {
       payload.templateName = selectedTemplate.name
       payload.languageCode = selectedTemplate.language || 'en_US'
       payload.components = components
+      payload.variableMappings = variableMappings
+      if (['image', 'video', 'document'].includes(selectedTemplate.header_type) && headerMediaUrl?.trim()) {
+        payload.headerMedia = {
+          type: selectedTemplate.header_type,
+          url: headerMediaUrl.trim()
+        }
+      }
     } else {
       if (!message.trim()) {
         toast.error('Please enter message text.')
@@ -197,12 +272,37 @@ export default function Broadcast() {
       payload.text = { body: message }
     }
 
+    if (scheduleEnabled) {
+      if (!scheduledAt) {
+        return toast.error('Please pick a date and time for the scheduled broadcast.')
+      }
+      payload.scheduledAt = new Date(scheduledAt).toISOString()
+    }
+
     setLoading(true)
     try {
       const res = await api.post('/api/whatsapp/broadcast', payload)
-      const sentCount = res.data.sentCount || 0
-      const failCount = res.data.failedCount || 0
-      toast.success(`Broadcast completed! ✅ ${sentCount} delivered${failCount > 0 ? `, ❌ ${failCount} failed` : ''}`)
+      if (res.data?.scheduled) {
+        toast.success(`📅 Broadcast scheduled for ${new Date(res.data.scheduledAt).toLocaleString()}`)
+        setScheduleEnabled(false)
+        setScheduledAt('')
+      } else if (res.data?.queued) {
+        toast.success('🚀 Large campaign queued in background! Live progress will update below.')
+      } else {
+        const sentCount = res.data.sentCount || 0
+        const failCount = res.data.failedCount || 0
+        const skippedCount = res.data.skippedCount || 0
+        setLastCampaignReport({
+          campaignName: campaignName.trim() || `Broadcast_${new Date().toISOString().slice(0, 10)}`,
+          sentCount,
+          failedCount: failCount,
+          skippedCount,
+          results: res.data.results || []
+        })
+        toast.success(
+          `Broadcast completed! ✅ ${sentCount} sent${skippedCount > 0 ? `, ⏭️ ${skippedCount} opted-out skipped` : ''}${failCount > 0 ? `, ❌ ${failCount} failed` : ''}`
+        )
+      }
       
       setMessage('')
       setNumbers('')
@@ -212,6 +312,110 @@ export default function Broadcast() {
       toast.error(err.response?.data?.error || 'Broadcast failed. Please try again.')
     } finally {
       setLoading(false)
+    }
+  }
+
+  const downloadCampaignCsv = () => {
+    if (!lastCampaignReport?.results?.length) return
+    const escapeCsv = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`
+    const rows = [
+      ['Phone Number', 'Status', 'Details'],
+      ...lastCampaignReport.results.map((r) => [
+        r.number,
+        r.success ? 'SENT' : (r.skipped ? 'SKIPPED_OPTED_OUT' : 'FAILED'),
+        r.success
+          ? (r.data?.messages?.[0]?.id || 'Delivered to Meta')
+          : (typeof r.error === 'string' ? r.error : (r.error?.error?.message || JSON.stringify(r.error || 'Error')))
+      ])
+    ]
+    const csv = rows.map((row) => row.map(escapeCsv).join(',')).join('\n')
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `${lastCampaignReport.campaignName.replace(/[^a-zA-Z0-9_-]/g, '_')}_report.csv`
+    document.body.appendChild(a)
+    a.click()
+    document.body.removeChild(a)
+    URL.revokeObjectURL(url)
+  }
+
+  const handleRetargetFailed = () => {
+    if (!lastCampaignReport?.results?.length) return
+    const failedNums = lastCampaignReport.results
+      .filter((r) => !r.success && !r.skipped)
+      .map((r) => r.number)
+      .filter(Boolean)
+    if (failedNums.length === 0) {
+      return toast.error('No failed numbers to retarget.')
+    }
+    setNumbers(failedNums.join('\n'))
+    setCampaignName(`Retry - ${lastCampaignReport.campaignName}`)
+    toast.success(`Loaded ${failedNums.length} failed number(s) for retargeting!`)
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
+  const handleCancelScheduled = async (id) => {
+    if (!window.confirm('Cancel this scheduled broadcast?')) return
+    try {
+      await api.delete(`/api/whatsapp/broadcasts/${id}`)
+      toast.success('Scheduled broadcast cancelled.')
+      fetchBroadcasts()
+    } catch {
+      toast.error('Failed to cancel scheduled broadcast.')
+    }
+  }
+
+  const downloadHistoryCsv = () => {
+    if (!broadcastHistory.length) return
+    const escapeCsv = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`
+    const rows = [
+      ['Campaign', 'Category', 'Recipients', 'Sent', 'Failed', 'Date', 'Status'],
+      ...broadcastHistory.map((b) => [
+        b.name || 'Broadcast',
+        b.message_type || 'utility',
+        b.recipient_count ?? 0,
+        b.sent_count ?? 0,
+        b.failed_count ?? 0,
+        b.created_at ? new Date(b.created_at).toLocaleDateString() : '',
+        b.status || 'completed'
+      ])
+    ]
+    const csv = rows.map((row) => row.map(escapeCsv).join(',')).join('\n')
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `growthwapi_campaigns_history.csv`
+    document.body.appendChild(a)
+    a.click()
+    document.body.removeChild(a)
+    URL.revokeObjectURL(url)
+  }
+
+  const handleRetargetFailed = () => {
+    if (!lastCampaignReport?.results?.length) return
+    const failedNums = lastCampaignReport.results
+      .filter((r) => !r.success && !r.skipped)
+      .map((r) => r.number)
+      .filter(Boolean)
+    if (failedNums.length === 0) {
+      return toast.error('No failed numbers to retarget.')
+    }
+    setNumbers(failedNums.join('\n'))
+    setCampaignName(`Retry - ${lastCampaignReport.campaignName}`)
+    toast.success(`Loaded ${failedNums.length} failed number(s) for retargeting!`)
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
+  const handleCancelScheduled = async (id) => {
+    if (!window.confirm('Cancel this scheduled broadcast?')) return
+    try {
+      await api.delete(`/api/whatsapp/broadcasts/${id}`)
+      toast.success('Scheduled broadcast cancelled.')
+      fetchBroadcasts()
+    } catch {
+      toast.error('Failed to cancel scheduled broadcast.')
     }
   }
 
@@ -355,24 +559,70 @@ export default function Broadcast() {
                 {/* Template Dynamic Variable Inputs */}
                 {selectedTemplate && Object.keys(templateVars).length > 0 && (
                   <div className="p-4 bg-blue-50/60 border border-blue-200/80 rounded-xl space-y-3">
-                    <h3 className="text-xs font-bold text-brand-blue uppercase tracking-wide">
-                      Fill Template Variables
-                    </h3>
-                    {Object.keys(templateVars).map(num => (
-                      <div key={num}>
-                        <label className="block text-xs font-medium text-gray-700 mb-1">
-                          Variable &#123;&#123;{num}&#125;&#125;
-                        </label>
-                        <input
-                          type="text"
-                          required
-                          value={templateVars[num]}
-                          onChange={e => setTemplateVars({ ...templateVars, [num]: e.target.value })}
-                          placeholder={`Value for {{${num}}} (e.g. Customer Name)`}
-                          className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white"
-                        />
-                      </div>
-                    ))}
+                    <div className="flex items-center justify-between gap-2">
+                      <h3 className="text-xs font-bold text-brand-blue uppercase tracking-wide">
+                        Fill Template Variables
+                      </h3>
+                      <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">
+                        Personalization Enabled
+                      </span>
+                    </div>
+                    {Object.keys(templateVars).sort((a, b) => Number(a) - Number(b)).map(num => {
+                      const mode = templateVarModes[num] || 'static'
+                      return (
+                        <div key={num} className="bg-white p-3 rounded-xl border border-blue-100 space-y-2">
+                          <div className="flex items-center justify-between gap-2 flex-wrap">
+                            <label className="text-xs font-bold text-gray-800">
+                              Variable &#123;&#123;{num}&#125;&#125;
+                            </label>
+                            <div className="inline-flex rounded-lg bg-gray-100 p-0.5 text-[11px] font-bold">
+                              <button
+                                type="button"
+                                onClick={() => setTemplateVarModes({ ...templateVarModes, [num]: 'contact_name' })}
+                                className={`px-2.5 py-1 rounded-md transition-all ${
+                                  mode === 'contact_name' ? 'bg-brand-orange text-white shadow-2xs' : 'text-gray-600'
+                                }`}
+                              >
+                                👤 Contact Name
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setTemplateVarModes({ ...templateVarModes, [num]: 'static' })}
+                                className={`px-2.5 py-1 rounded-md transition-all ${
+                                  mode === 'static' ? 'bg-brand-blue text-white shadow-2xs' : 'text-gray-600'
+                                }`}
+                              >
+                                Static Text
+                              </button>
+                            </div>
+                          </div>
+
+                          {mode === 'contact_name' ? (
+                            <div className="space-y-1">
+                              <input
+                                type="text"
+                                value={templateVarFallbacks[num] ?? 'Customer'}
+                                onChange={e => setTemplateVarFallbacks({ ...templateVarFallbacks, [num]: e.target.value })}
+                                placeholder="Fallback if contact not saved (e.g. Customer)"
+                                className="w-full px-3 py-1.5 border border-gray-300 rounded-lg text-xs bg-white outline-none focus:ring-2 focus:ring-brand-orange"
+                              />
+                              <p className="text-[10px] text-emerald-700 font-medium">
+                                Auto-replaces with each recipient&apos;s saved Contact Name (uses fallback above if unsaved).
+                              </p>
+                            </div>
+                          ) : (
+                            <input
+                              type="text"
+                              required
+                              value={templateVars[num]}
+                              onChange={e => setTemplateVars({ ...templateVars, [num]: e.target.value })}
+                              placeholder={`Value for {{${num}}} (e.g. Order #123 or Offer)`}
+                              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white outline-none focus:ring-2 focus:ring-brand-blue"
+                            />
+                          )}
+                        </div>
+                      )
+                    })}
                   </div>
                 )}
               </div>
@@ -400,15 +650,24 @@ export default function Broadcast() {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Message Text</label>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="block text-sm font-medium text-gray-700">Message Text</label>
+                    <button
+                      type="button"
+                      onClick={() => setMessage(prev => `${prev}${prev && !prev.endsWith(' ') ? ' ' : ''}{{name}}`)}
+                      className="text-xs font-bold text-brand-orange hover:underline"
+                    >
+                      + Insert &#123;&#123;name&#125;&#125;
+                    </button>
+                  </div>
                   <textarea
                     value={message}
                     onChange={e => setMessage(e.target.value)}
                     rows={4}
-                    placeholder="Hello! Special update for our customers..."
+                    placeholder="Hello {{name}}! Special update for our customers..."
                     className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-brand-blue outline-none resize-none text-sm"
                   />
-                  <p className="text-xs text-gray-400 mt-1">{message.length} characters</p>
+                  <p className="text-xs text-gray-400 mt-1">{message.length} characters &bull; Use &#123;&#123;name&#125;&#125; to personalize per contact</p>
                 </div>
               </>
             )}
@@ -471,15 +730,43 @@ export default function Broadcast() {
               </div>
             </div>
 
+            {/* Schedule Broadcast Option */}
+            <div className="p-3.5 bg-gray-50 border border-gray-200 rounded-xl space-y-2.5">
+              <label className="flex items-center justify-between cursor-pointer">
+                <span className="text-xs font-bold text-gray-700 flex items-center gap-1.5">
+                  <Calendar size={15} className="text-brand-blue" />
+                  Schedule for Later (Optional)
+                </span>
+                <input
+                  type="checkbox"
+                  checked={scheduleEnabled}
+                  onChange={(e) => setScheduleEnabled(e.target.checked)}
+                  className="w-4 h-4 accent-brand-orange rounded"
+                />
+              </label>
+              {scheduleEnabled && (
+                <div>
+                  <input
+                    type="datetime-local"
+                    value={scheduledAt}
+                    onChange={(e) => setScheduledAt(e.target.value)}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg text-xs bg-white outline-none focus:ring-2 focus:ring-brand-orange"
+                    required
+                  />
+                  <p className="text-[10px] text-gray-500 mt-1">Campaign will be sent automatically at the chosen date &amp; time.</p>
+                </div>
+              )}
+            </div>
+
             <button
               type="submit"
               disabled={loading}
               className="w-full bg-brand-orange text-white py-3 rounded-xl font-bold hover:bg-orange-600 transition-colors disabled:opacity-50 flex items-center justify-center gap-2 shadow-md shadow-orange-200"
             >
               {loading ? (
-                <><div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" /> Sending Broadcast...</>
+                <><div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" /> {scheduleEnabled ? 'Scheduling...' : 'Sending Broadcast...'}</>
               ) : (
-                <><Send size={18} /> Send Broadcast</>
+                <>{scheduleEnabled ? <Calendar size={18} /> : <Send size={18} />} {scheduleEnabled ? 'Schedule Broadcast' : 'Send Broadcast'}</>
               )}
             </button>
           </form>
@@ -568,13 +855,53 @@ export default function Broadcast() {
         </div>
       </div>
 
+      {/* Latest Campaign Result + CSV Export Banner */}
+      {lastCampaignReport && (
+        <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="text-xs sm:text-sm text-emerald-950">
+            <strong className="block text-emerald-800">Campaign Report Ready: {lastCampaignReport.campaignName}</strong>
+            <span>
+              ✅ {lastCampaignReport.sentCount} Sent &bull; ❌ {lastCampaignReport.failedCount} Failed
+              {lastCampaignReport.skippedCount > 0 && <> &bull; ⏭️ {lastCampaignReport.skippedCount} Opted-Out Skipped</>}
+            </span>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            {lastCampaignReport.failedCount > 0 && (
+              <button
+                type="button"
+                onClick={handleRetargetFailed}
+                className="inline-flex items-center gap-1.5 bg-brand-orange hover:bg-orange-600 text-white text-xs font-bold px-4 py-2 rounded-xl shadow-xs"
+              >
+                <RotateCcw size={14} /> Retarget Failed ({lastCampaignReport.failedCount})
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={downloadCampaignCsv}
+              className="inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-4 py-2 rounded-xl shadow-xs"
+            >
+              <Download size={14} /> Download Detailed CSV
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* History Table */}
       <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
-        <div className="px-6 py-4 border-b border-gray-200">
+        <div className="px-6 py-4 border-b border-gray-200 flex items-center justify-between gap-2">
           <h2 className="font-bold text-brand-dark flex items-center gap-2">
             <Clock size={18} className="text-gray-400" />
             Broadcast History
           </h2>
+          {broadcastHistory.length > 0 && (
+            <button
+              type="button"
+              onClick={downloadHistoryCsv}
+              className="inline-flex items-center gap-1.5 text-xs font-bold text-brand-blue hover:bg-blue-50 border border-gray-200 px-3 py-1.5 rounded-lg transition-colors"
+            >
+              <Download size={13} /> Export CSV
+            </button>
+          )}
         </div>
         {loadingHistory ? (
           <div className="p-8 text-center text-gray-400 text-sm">Loading campaign history...</div>
@@ -602,9 +929,43 @@ export default function Broadcast() {
                     <td className="px-6 py-4 text-gray-600">{b.recipient_count}</td>
                     <td className="px-6 py-4 text-green-600 font-medium">{b.sent_count}</td>
                     <td className="px-6 py-4 text-red-500">{b.failed_count}</td>
-                    <td className="px-6 py-4 text-gray-500">{new Date(b.created_at).toLocaleDateString()}</td>
+                    <td className="px-6 py-4 text-gray-500">
+                      {b.status === 'scheduled' && b.scheduled_at
+                        ? new Date(b.scheduled_at).toLocaleString()
+                        : new Date(b.created_at).toLocaleDateString()}
+                    </td>
                     <td className="px-6 py-4">
-                      <span className="bg-green-100 text-green-700 px-2.5 py-1 rounded-full text-xs font-semibold capitalize">{b.status}</span>
+                      <div className="flex items-center gap-2">
+                        <span className={`px-2.5 py-1 rounded-full text-xs font-semibold capitalize ${
+                          b.status === 'scheduled'
+                            ? 'bg-amber-100 text-amber-800'
+                            : b.status === 'queued' || b.status === 'processing'
+                            ? 'bg-blue-100 text-blue-700 animate-pulse'
+                            : b.status === 'failed'
+                            ? 'bg-red-100 text-red-700'
+                            : 'bg-green-100 text-green-700'
+                        }`}>
+                          {b.status}
+                        </span>
+                        {(b.status === 'queued' || b.status === 'processing') && b.recipient_count > 0 && (
+                          <div className="w-20 bg-gray-200 rounded-full h-1.5 overflow-hidden" title={`${b.sent_count + b.failed_count}/${b.recipient_count}`}>
+                            <div
+                              className="bg-brand-blue h-1.5 transition-all"
+                              style={{ width: `${Math.min(100, Math.round(((b.sent_count + b.failed_count) / b.recipient_count) * 100))}%` }}
+                            />
+                          </div>
+                        )}
+                        {b.status === 'scheduled' && (
+                          <button
+                            type="button"
+                            onClick={() => handleCancelScheduled(b.id)}
+                            className="p-1 text-red-500 hover:bg-red-50 rounded-lg"
+                            title="Cancel Scheduled Broadcast"
+                          >
+                            <Trash2 size={14} />
+                          </button>
+                        )}
+                      </div>
                     </td>
                   </tr>
                 ))}

@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Growthwapi — Master Feature Roadmap & AiSensy Parity List</title>
+  <style>
+    @page {
+      size: A4;
+      margin: 16mm 14mm;
+    }
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      color: #1e293b;
+      background: #ffffff;
+      margin: 0;
+      padding: 24px;
+      line-height: 1.5;
+      font-size: 13px;
+    }
+    .container {
+      max-width: 820px;
+      margin: 0 auto;
+    }
+    .header {
+      background: linear-gradient(135deg, #1E3A5F 0%, #0f2544 100%);
+      color: #ffffff;
+      padding: 24px 28px;
+      border-radius: 14px;
+      margin-bottom: 20px;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    .header-badge {
+      display: inline-block;
+      background: #F97316;
+      color: #ffffff;
+      font-size: 10px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 8px;
+    }
+    .header h1 {
+      margin: 0 0 6px 0;
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+    .header p {
+      margin: 0;
+      font-size: 12.5px;
+      color: #cbd5e1;
+    }
+    .meta {
+      margin-top: 10px;
+      font-size: 11px;
+      color: #94a3b8;
+    }
+    .priority-box {
+      background: #fff7ed;
+      border: 1.5px solid #fdba74;
+      border-left: 5px solid #F97316;
+      border-radius: 12px;
+      padding: 16px 20px;
+      margin-bottom: 20px;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    .priority-box h2 {
+      margin: 0 0 10px 0;
+      font-size: 15px;
+      color: #9a3412;
+      font-weight: 800;
+    }
+    .priority-box ol {
+      margin: 0;
+      padding-left: 18px;
+    }
+    .priority-box li {
+      margin-bottom: 8px;
+    }
+    .priority-box li strong {
+      color: #1E3A5F;
+    }
+    .section {
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 16px 20px;
+      margin-bottom: 14px;
+      page-break-inside: avoid;
+    }
+    .section h3 {
+      margin: 0 0 10px 0;
+      font-size: 14.5px;
+      font-weight: 800;
+      color: #1E3A5F;
+      border-bottom: 1px solid #f1f5f9;
+      padding-bottom: 6px;
+    }
+    ul.checklist {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+    }
+    ul.checklist li {
+      position: relative;
+      padding-left: 22px;
+      margin-bottom: 6px;
+      color: #334155;
+    }
+    ul.checklist li::before {
+      content: "☐";
+      position: absolute;
+      left: 0;
+      top: 0;
+      color: #F97316;
+      font-weight: 700;
+    }
+    code {
+      background: #f1f5f9;
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-family: Consolas, monospace;
+      font-size: 11.5px;
+      color: #0f172a;
+    }
+    .footer {
+      text-align: center;
+      font-size: 11px;
+      color: #64748b;
+      margin-top: 18px;
+      padding-top: 10px;
+      border-top: 1px solid #e2e8f0;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <div class="header-badge">Growthwapi Product Blueprint</div>
+      <h1>Master Feature Roadmap &amp; AiSensy Parity List</h1>
+      <p>Complete list of upcoming features, integrations, and website upgrades for Growthwapi (growthwapi.in).</p>
+      <div class="meta">Last Updated: 2026-12-20 &bull; Status: Pending Execution (Planned)</div>
+    </div>
+
+    <div class="priority-box">
+      <h2>Top Immediate Priorities (User Requested First)</h2>
+      <ol>
+        <li>
+          <strong>50+ Industry-Wise Template Library + Public Showcase (<code>/templates-library</code>):</strong>
+          Expand <code>template_library</code> beyond 8 starter templates to 50–100+ templates across E-commerce, Education, Healthcare, Events &amp; Webinars, Finance, Travel, Automobile, Salon &amp; Spa, Real Estate, and General. Add a public <code>/templates-library</code> page on <code>growthwapi.in</code> for SEO and 1-click "Use in Growthwapi".
+        </li>
+        <li>
+          <strong>Personalized Dynamic Variables in Broadcast (<code>{{1}}</code> = Contact's Own Name):</strong>
+          Map <code>{{1}}</code>, <code>{{2}}</code> in <code>Broadcast.jsx</code> to each contact's saved <code>name</code> (with a fallback value) instead of sending one static text to everyone.
+        </li>
+        <li>
+          <strong>Public Landing Page Redesign (<code>growthwapi.in</code>):</strong>
+          Modern, spacious AiSensy-style UI/UX with interactive WhatsApp chat previews, functional <strong>Watch Demo</strong> modal/video, industry use-case tabs, and public links for Setup Guide &amp; Feature Tour.
+        </li>
+      </ol>
+    </div>
+
+    <div class="section">
+      <h3>1. Templates &amp; Broadcasts</h3>
+      <ul class="checklist">
+        <li>50–100+ Industry-wise Ready-Made Templates in <code>template_library</code></li>
+        <li>Public Template Library page (<code>/templates-library</code>)</li>
+        <li>Per-contact dynamic variable mapping (<code>{{1}}</code> = Contact Name) in Broadcast</li>
+        <li>Scheduled Broadcasts (date &amp; time picker + pause/cancel)</li>
+        <li>Smart Retargeting (resend to failed / unread / non-replied contacts from a campaign)</li>
+        <li>Media header (<code>image</code> / <code>video</code> / <code>document</code>) upload &amp; URL support in Template Broadcasts</li>
+        <li>Carousel / Multi-Card Template support</li>
+        <li>Auto <code>STOP</code> / Unsubscribe &amp; Blocklist handling (exclude opted-out users to keep Meta Quality Rating GREEN)</li>
+        <li>Background Broadcast Queue / Worker for large 5,000–50,000+ contact campaigns (no HTTP timeout)</li>
+        <li>Campaign Detailed CSV / Excel Report Export (Delivered, Read, Failed + failure reasons)</li>
+      </ul>
+    </div>
+
+    <div class="section">
+      <h3>2. Inbox &amp; CRM Upgrades</h3>
+      <ul class="checklist">
+        <li>Send Approved Template directly inside Inbox (for expired 24-hour customer windows)</li>
+        <li>24-Hour Session Window Countdown Timer in Inbox header (<code>18h left</code> / <code>Expired — Send Template</code>)</li>
+        <li>Quick Replies / Canned Responses (<code>/thanks</code>, <code>/pricing</code> shortcuts)</li>
+        <li>Inbox Search (by contact name or phone) &amp; Filters (<code>All</code>, <code>Unread</code>, <code>Needs Human</code>)</li>
+        <li>Agent Chat Assignment &amp; Internal Team Notes</li>
+        <li>Contact Custom Fields (<code>City</code>, <code>Order Value</code>, etc.) &amp; Smart Segments</li>
+      </ul>
+    </div>
+
+    <div class="section">
+      <h3>3. Chatbot &amp; Automation</h3>
+      <ul class="checklist">
+        <li>No-Code Keyword &amp; Button Flow Builder (rule-based menu bot alongside AI Agent)</li>
+        <li>WhatsApp Flows (interactive in-chat native forms for lead gen, bookings, surveys)</li>
+        <li>Drip / Automated Follow-up Sequences (Day 1, Day 2, Day 5)</li>
+      </ul>
+    </div>
+
+    <div class="section">
+      <h3>4. E-Commerce &amp; Native Integrations</h3>
+      <ul class="checklist">
+        <li>Shopify Integration (Order Confirmation, COD Verification, Shipping Updates, Abandoned Cart Recovery)</li>
+        <li>WooCommerce / WordPress Integration</li>
+        <li>Google Sheets &amp; Meta Lead Ads instant WhatsApp trigger</li>
+        <li>Pabbly / Zapier / Make Official Connectors &amp; Ready Presets</li>
+        <li>WhatsApp Product Catalog &amp; Native In-Chat WhatsApp Payments / UPI Links</li>
+      </ul>
+    </div>
+
+    <div class="section">
+      <h3>5. Growth, Ads, Website &amp; Mobile App</h3>
+      <ul class="checklist">
+        <li>Move <strong>Setup Guide</strong> (<code>/setup-guide</code>) &amp; <strong>Feature Tour</strong> (<code>/features-tour</code>) from Dashboard sidebar to Public Website (<code>growthwapi.in</code>) to keep Dashboard clean</li>
+        <li>Free WhatsApp Chat Widget &amp; <code>wa.me</code> Link / QR Generator (lead magnet on website)</li>
+        <li>Click-to-WhatsApp Ads (CTWA) tracking</li>
+        <li>Official Green/Blue Tick guided verification tracker</li>
+        <li>Android Mobile App (Capacitor <code>.aab</code> + Firebase Push Notifications + Play Store Organization account — after website client traction)</li>
+      </ul>
+    </div>
+
+    <div class="footer">
+      Growthwapi &bull; Official WhatsApp Business Cloud API Platform &bull; https://growthwapi.in
+    </div>
+  </div>
+</body>
+</html>

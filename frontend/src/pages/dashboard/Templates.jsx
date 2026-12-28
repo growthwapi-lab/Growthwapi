@@ -45,6 +45,11 @@ export default function Templates() {
     footer_text: '',
     buttons: []
   })
+  const [isCarousel, setIsCarousel] = useState(false)
+  const [carouselCards, setCarouselCards] = useState([
+    { header_url: 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=800', body_text: 'Product 1 - Flat 20% Off today!', button_text: 'Shop Now', button_url: 'https://growthwapi.in' },
+    { header_url: 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=800', body_text: 'Product 2 - Limited Edition!', button_text: 'View Offer', button_url: 'https://growthwapi.in' },
+  ])
   const [submitting, setSubmitting] = useState(false)
 
   useEffect(() => {
@@ -206,7 +211,8 @@ export default function Templates() {
 
     setSubmitting(true)
     try {
-      const res = await api.post('/api/whatsapp/templates', formData)
+      const payload = isCarousel ? { ...formData, carousel_cards: carouselCards } : formData
+      const res = await api.post('/api/whatsapp/templates', payload)
       toast.success(res.data.message || '🎉 Template submitted to Meta!')
       setShowCreateModal(false)
       setFormData({
@@ -778,6 +784,97 @@ export default function Templates() {
                     <span>Promotional content detected. Meta may reject Utility templates with promotional text. Consider selecting MARKETING.</span>
                   </div>
                 )}
+
+                {/* Carousel / Multi-Card Builder */}
+                <div className="p-3.5 rounded-xl border border-indigo-200 bg-indigo-50/40 space-y-3">
+                  <label className="flex items-center justify-between cursor-pointer">
+                    <div>
+                      <span className="text-xs font-bold text-indigo-950 block">Carousel / Multi-Card Template (2–10 Cards)</span>
+                      <span className="text-[11px] text-indigo-700">Showcase multiple products with swipeable cards &amp; CTA buttons</span>
+                    </div>
+                    <input
+                      type="checkbox"
+                      checked={isCarousel}
+                      onChange={(e) => setIsCarousel(e.target.checked)}
+                      className="w-4 h-4 accent-indigo-600"
+                    />
+                  </label>
+                  {isCarousel && (
+                    <div className="space-y-2.5 pt-2 border-t border-indigo-100">
+                      {carouselCards.map((card, idx) => (
+                        <div key={idx} className="p-2.5 bg-white border border-indigo-100 rounded-xl space-y-2 text-xs">
+                          <div className="flex justify-between items-center">
+                            <span className="font-bold text-indigo-900">Card #{idx + 1}</span>
+                            {carouselCards.length > 2 && (
+                              <button
+                                type="button"
+                                onClick={() => setCarouselCards(carouselCards.filter((_, i) => i !== idx))}
+                                className="text-red-500 font-bold text-[11px]"
+                              >
+                                Remove
+                              </button>
+                            )}
+                          </div>
+                          <input
+                            type="url"
+                            value={card.header_url}
+                            onChange={(e) => {
+                              const next = [...carouselCards]
+                              next[idx].header_url = e.target.value
+                              setCarouselCards(next)
+                            }}
+                            placeholder="Card Image URL (https://...)"
+                            className="w-full px-2.5 py-1.5 border border-gray-200 rounded-lg text-xs"
+                          />
+                          <input
+                            type="text"
+                            value={card.body_text}
+                            onChange={(e) => {
+                              const next = [...carouselCards]
+                              next[idx].body_text = e.target.value
+                              setCarouselCards(next)
+                            }}
+                            placeholder="Card body text"
+                            className="w-full px-2.5 py-1.5 border border-gray-200 rounded-lg text-xs"
+                          />
+                          <div className="grid grid-cols-2 gap-2">
+                            <input
+                              type="text"
+                              value={card.button_text}
+                              onChange={(e) => {
+                                const next = [...carouselCards]
+                                next[idx].button_text = e.target.value
+                                setCarouselCards(next)
+                              }}
+                              placeholder="Button Text"
+                              className="px-2.5 py-1.5 border border-gray-200 rounded-lg text-xs"
+                            />
+                            <input
+                              type="url"
+                              value={card.button_url}
+                              onChange={(e) => {
+                                const next = [...carouselCards]
+                                next[idx].button_url = e.target.value
+                                setCarouselCards(next)
+                              }}
+                              placeholder="Button URL (Optional)"
+                              className="px-2.5 py-1.5 border border-gray-200 rounded-lg text-xs"
+                            />
+                          </div>
+                        </div>
+                      ))}
+                      {carouselCards.length < 10 && (
+                        <button
+                          type="button"
+                          onClick={() => setCarouselCards([...carouselCards, { header_url: '', body_text: '', button_text: 'View', button_url: '' }])}
+                          className="text-xs font-bold text-indigo-700 hover:underline"
+                        >
+                          + Add Carousel Card
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </div>
 
                 {/* Footer */}
                 <div>

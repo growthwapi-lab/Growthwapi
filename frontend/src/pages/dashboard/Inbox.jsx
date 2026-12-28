@@ -18,7 +18,14 @@ import {
   Square,
   ArrowLeft,
   Pencil,
-  UserPlus
+  UserPlus,
+  Search,
+  LayoutTemplate,
+  Zap,
+  Plus,
+  StickyNote,
+  UserCheck,
+  ShoppingBag
 } from 'lucide-react'
 import api from '../../lib/api'
 import toast from 'react-hot-toast'
@@ -208,6 +215,57 @@ export default function Inbox() {
   const [nameInput, setNameInput] = useState('')
   const [savingName, setSavingName] = useState(false)
 
+  // Inbox Search, Filters & Send Template Modal state
+  const [chatSearch, setChatSearch] = useState('')
+  const [chatFilter, setChatFilter] = useState('ALL') // 'ALL' | 'NEEDS_HUMAN' | 'ASSIGNED'
+  const [templateModalOpen, setTemplateModalOpen] = useState(false)
+  const [approvedTemplates, setApprovedTemplates] = useState([])
+  const [selectedTpl, setSelectedTpl] = useState(null)
+  const [tplVars, setTplVars] = useState({})
+  const [sendingTpl, setSendingTpl] = useState(false)
+
+  // CRM: Agent Assignment, Internal Notes & Custom Fields
+  const [teamAgents, setTeamAgents] = useState([])
+  const [assignmentsMap, setAssignmentsMap] = useState({})
+  const [notesMap, setNotesMap] = useState({})
+  const [crmPanelOpen, setCrmPanelOpen] = useState(false)
+  const [newNoteText, setNewNoteText] = useState('')
+  const [savingNote, setSavingNote] = useState(false)
+  const [customFieldKey, setCustomFieldKey] = useState('')
+  const [customFieldVal, setCustomFieldVal] = useState('')
+  const [savingField, setSavingField] = useState(false)
+
+  // Interactive Flows / Product Catalog / UPI Payment Modal
+  const [interactiveModalOpen, setInteractiveModalOpen] = useState(false)
+  const [interactiveType, setInteractiveType] = useState('upi') // 'upi' | 'flow' | 'catalog'
+  const [flowId, setFlowId] = useState('')
+  const [flowCta, setFlowCta] = useState('Open Form')
+  const [flowBody, setFlowBody] = useState('Please fill out this quick form to proceed:')
+  const [catalogBody, setCatalogBody] = useState('Browse our latest products directly on WhatsApp:')
+  const [upiId, setUpiId] = useState('')
+  const [upiAmount, setUpiAmount] = useState('')
+  const [upiNote, setUpiNote] = useState('Order Payment')
+  const [sendingInteractive, setSendingInteractive] = useState(false)
+
+  // Quick Replies / Canned Responses (persisted in localStorage)
+  const DEFAULT_QUICK_REPLIES = [
+    { id: 'qr_1', shortcut: '/welcome', text: 'Hello! Thank you for contacting us. How can we help you today?' },
+    { id: 'qr_2', shortcut: '/pricing', text: 'Our plans start at ₹999/mo with a 7-day free trial. Would you like a quick demo?' },
+    { id: 'qr_3', shortcut: '/thanks', text: 'Thank you for your message! Our team will get back to you shortly.' },
+    { id: 'qr_4', shortcut: '/support', text: 'Could you please share your registered email or order ID so we can assist you faster?' },
+  ]
+  const [quickReplies, setQuickReplies] = useState(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem('gw_quick_replies') || 'null')
+      return Array.isArray(saved) && saved.length > 0 ? saved : DEFAULT_QUICK_REPLIES
+    } catch {
+      return DEFAULT_QUICK_REPLIES
+    }
+  })
+  const [quickReplyOpen, setQuickReplyOpen] = useState(false)
+  const [newQrShortcut, setNewQrShortcut] = useState('')
+  const [newQrText, setNewQrText] = useState('')
+
   // Multi-message select mode
   const [isSelectMode, setIsSelectMode] = useState(false)
   const [selectedMsgIds, setSelectedMsgIds] = useState(new Set())
@@ -245,8 +303,57 @@ export default function Inbox() {
     }
   }
 
+  const fetchCrmMeta = async () => {
+    try {
+      const [teamRes, metaRes] = await Promise.all([
+        api.get('/api/team').catch(() => ({ data: null })),
+        api.get('/api/whatsapp/conversation-meta').catch(() => ({ data: { assignments: [], notes: [] } })),
+      ])
+
+      if (teamRes?.data) {
+        const list = []
+        if (teamRes.data.owner) {
+          list.push({
+            id: teamRes.data.owner.id || teamRes.data.owner.email,
+            name: teamRes.data.owner.name || 'Owner',
+            email: teamRes.data.owner.email,
+            role: 'Owner',
+          })
+        }
+        ;(teamRes.data.members || []).forEach((m) => {
+          list.push({
+            id: m.id || m.email,
+            name: m.name || m.email?.split('@')[0] || 'Agent',
+            email: m.email,
+            role: m.role || 'Agent',
+          })
+        })
+        setTeamAgents(list)
+      }
+
+      const aMap = {}
+      ;(metaRes?.data?.assignments || []).forEach((a) => {
+        const key = normalizePhoneDigits(a.phone)
+        if (key) aMap[key] = a
+      })
+      setAssignmentsMap(aMap)
+
+      const nMap = {}
+      ;(metaRes?.data?.notes || []).forEach((n) => {
+        const key = normalizePhoneDigits(n.phone)
+        if (!key) return
+        if (!nMap[key]) nMap[key] = []
+        nMap[key].push(n)
+      })
+      setNotesMap(nMap)
+    } catch {
+      // Non-fatal
+    }
+  }
+
   useEffect(() => {
     fetchMessages(false)
+    fetchCrmMeta()
     const interval = setInterval(() => {
       fetchMessages(true)
     }, 4000)
@@ -462,6 +569,288 @@ export default function Inbox() {
     } finally {
       setSavingName(false)
     }
+  }
+
+  const handleOpenTemplateModal = async () => {
+    setTemplateModalOpen(true)
+    try {
+      const res = await api.get('/api/whatsapp/templates')
+      const approved = (res.data || []).filter((t) => t.status === 'APPROVED')
+      setApprovedTemplates(approved)
+      if (approved.length > 0 && !selectedTpl) {
+        selectInboxTemplate(approved[0])
+      }
+    } catch {
+      toast.error('Failed to load templates')
+    }
+  }
+
+  const selectInboxTemplate = (tpl) => {
+    setSelectedTpl(tpl)
+    const matches = tpl?.body_text?.match(/\{\{(\d+)\}\}/g) || []
+    const vars = {}
+    matches.forEach((m) => {
+      const num = m.replace(/[\{\}]/g, '')
+      vars[num] = num === '1' && activeConv?.hasSavedName ? activeConv.name : ''
+    })
+    setTplVars(vars)
+  }
+
+  const handleSendTemplateMessage = async (e) => {
+    e.preventDefault()
+    if (!activeConv || !selectedTpl || sendingTpl) return
+    const keys = Object.keys(tplVars).sort((a, b) => Number(a) - Number(b))
+    const missing = keys.find((k) => !String(tplVars[k] || '').trim())
+    if (missing) {
+      return toast.error(`Please enter value for {{${missing}}}`)
+    }
+
+    const parameters = keys.map((k) => ({ type: 'text', text: String(tplVars[k]).trim() }))
+    const templatePayload = {
+      name: selectedTpl.name,
+      language: { code: selectedTpl.language || 'en_US' },
+      ...(parameters.length > 0 ? { components: [{ type: 'body', parameters }] } : {}),
+    }
+
+    setSendingTpl(true)
+    try {
+      await api.post('/api/whatsapp/send', {
+        to: activeConv.phone,
+        type: 'template',
+        template: templatePayload,
+        messageCategory: (selectedTpl.category || 'utility').toLowerCase(),
+      })
+      toast.success(`Template "${selectedTpl.name}" sent!`)
+      setTemplateModalOpen(false)
+      fetchMessages(true)
+    } catch (err) {
+      toast.error(err.response?.data?.error || 'Failed to send template')
+    } finally {
+      setSendingTpl(false)
+    }
+  }
+
+  const get24hWindowStatus = (conv) => {
+    if (!conv?.messages?.length) return { isOpen: false, label: 'No inbound reply yet' }
+    const lastInbound = conv.messages.find((m) => m.direction === 'inbound' && m.sent_at)
+    if (!lastInbound) return { isOpen: false, label: '24h Expired — Send Template' }
+    const elapsedMs = Date.now() - new Date(lastInbound.sent_at).getTime()
+    const remainingMs = 24 * 60 * 60 * 1000 - elapsedMs
+    if (remainingMs <= 0) return { isOpen: false, label: '24h Expired — Send Template' }
+    const hoursLeft = Math.ceil(remainingMs / (60 * 60 * 1000))
+    return { isOpen: true, label: `24h Window: ${hoursLeft}h left` }
+  }
+
+  const getConvAssignment = (phone) => {
+    const digits = normalizePhoneDigits(phone)
+    return assignmentsMap[digits] || null
+  }
+
+  const getConvNotes = (phone) => {
+    const digits = normalizePhoneDigits(phone)
+    return notesMap[digits] || []
+  }
+
+  const getActiveContactRecord = (phone) => {
+    const lookup = buildContactLookup(contacts)
+    return findContactForPhone(phone, lookup)
+  }
+
+  const handleAssignConversation = async (agentId) => {
+    if (!activeConv) return
+    const agent = teamAgents.find((a) => String(a.id) === String(agentId))
+    try {
+      await api.post('/api/whatsapp/conversation-meta/assign', {
+        phone: activeConv.phone,
+        assigned_to: agent ? String(agent.id) : null,
+        assigned_name: agent ? agent.name : null,
+      })
+      toast.success(agent ? `Assigned to ${agent.name}` : 'Conversation unassigned')
+      fetchCrmMeta()
+    } catch (err) {
+      toast.error(err.response?.data?.error || 'Failed to update assignment')
+    }
+  }
+
+  const handleAddInternalNote = async (e) => {
+    e.preventDefault()
+    if (!activeConv || !newNoteText.trim()) return
+    setSavingNote(true)
+    try {
+      await api.post('/api/whatsapp/conversation-meta/notes', {
+        phone: activeConv.phone,
+        note: newNoteText.trim(),
+      })
+      setNewNoteText('')
+      toast.success('Internal note added')
+      fetchCrmMeta()
+    } catch (err) {
+      toast.error(err.response?.data?.error || 'Failed to add note')
+    } finally {
+      setSavingNote(false)
+    }
+  }
+
+  const handleDeleteInternalNote = async (noteId) => {
+    try {
+      await api.delete(`/api/whatsapp/conversation-meta/notes/${noteId}`)
+      toast.success('Note deleted')
+      fetchCrmMeta()
+    } catch {
+      toast.error('Failed to delete note')
+    }
+  }
+
+  const handleSendInteractive = async (e) => {
+    e.preventDefault()
+    if (!activeConv) return
+    setSendingInteractive(true)
+    try {
+      if (interactiveType === 'upi') {
+        if (!upiId.trim() || !upiAmount) {
+          setSendingInteractive(false)
+          return toast.error('UPI ID and Amount are required.')
+        }
+        const upiLink = `upi://pay?pa=${encodeURIComponent(upiId.trim())}&pn=Growthwapi&am=${encodeURIComponent(upiAmount)}&cu=INR&tn=${encodeURIComponent(upiNote || 'Payment')}`
+        const msgBody = `💳 *Payment Request — ₹${upiAmount}*\n${upiNote ? `Note: ${upiNote}\n` : ''}Pay securely via UPI:\n${upiLink}`
+        await api.post('/api/whatsapp/send', {
+          to: activeConv.phone,
+          type: 'text',
+          text: { body: msgBody },
+          messageCategory: 'utility',
+        })
+        toast.success('UPI payment request sent!')
+      } else if (interactiveType === 'flow') {
+        if (!flowId.trim()) {
+          setSendingInteractive(false)
+          return toast.error('Meta WhatsApp Flow ID is required.')
+        }
+        await api.post('/api/whatsapp/send', {
+          to: activeConv.phone,
+          type: 'interactive',
+          interactive: {
+            type: 'flow',
+            body: { text: flowBody.trim() || 'Please complete this quick form:' },
+            action: {
+              name: 'flow',
+              parameters: {
+                flow_message_version: '3',
+                flow_token: `gw_flow_${Date.now()}`,
+                flow_id: flowId.trim(),
+                flow_cta: flowCta.trim() || 'Open Form',
+                flow_action: 'navigate',
+              },
+            },
+          },
+          messageCategory: 'utility',
+        })
+        toast.success('WhatsApp Flow sent!')
+      } else if (interactiveType === 'catalog') {
+        await api.post('/api/whatsapp/send', {
+          to: activeConv.phone,
+          type: 'interactive',
+          interactive: {
+            type: 'catalog_message',
+            body: { text: catalogBody.trim() || 'Browse our product catalog on WhatsApp:' },
+            action: { name: 'catalog_message' },
+          },
+          messageCategory: 'utility',
+        })
+        toast.success('Product Catalog sent!')
+      }
+      setInteractiveModalOpen(false)
+      fetchMessages(true)
+    } catch (err) {
+      toast.error(err.response?.data?.error || 'Failed to send interactive message')
+    } finally {
+      setSendingInteractive(false)
+    }
+  }
+
+  const handleSaveCustomField = async (e) => {
+    e.preventDefault()
+    if (!activeConv) return
+    const k = customFieldKey.trim()
+    const v = customFieldVal.trim()
+    if (!k || !v) return toast.error('Enter both field name and value')
+
+    setSavingField(true)
+    try {
+      const existing = getActiveContactRecord(activeConv.phone)
+      const nextFields = { ...(existing?.custom_fields || {}), [k]: v }
+      if (existing?.id) {
+        await api.patch(`/api/contacts/${existing.id}`, {
+          name: existing.name || activeConv.name,
+          custom_fields: nextFields,
+        })
+      } else {
+        await api.post('/api/contacts', {
+          name: activeConv.hasSavedName ? activeConv.name : `Contact ${String(activeConv.phone).slice(-4)}`,
+          phone: activeConv.phone,
+          custom_fields: nextFields,
+        })
+      }
+      setCustomFieldKey('')
+      setCustomFieldVal('')
+      toast.success(`Saved field "${k}"`)
+      await fetchContacts()
+    } catch (err) {
+      toast.error(err.response?.data?.error || 'Failed to save custom field')
+    } finally {
+      setSavingField(false)
+    }
+  }
+
+  const handleDeleteCustomField = async (fieldKey) => {
+    if (!activeConv) return
+    const existing = getActiveContactRecord(activeConv.phone)
+    if (!existing?.id) return
+    const nextFields = { ...(existing.custom_fields || {}) }
+    delete nextFields[fieldKey]
+    try {
+      await api.patch(`/api/contacts/${existing.id}`, {
+        name: existing.name || activeConv.name,
+        custom_fields: nextFields,
+      })
+      toast.success(`Removed "${fieldKey}"`)
+      await fetchContacts()
+    } catch {
+      toast.error('Failed to remove field')
+    }
+  }
+
+  const filteredConversations = conversations.filter((conv) => {
+    const q = chatSearch.trim().toLowerCase()
+    const matchesSearch =
+      !q ||
+      (conv.name || '').toLowerCase().includes(q) ||
+      (conv.phone || '').toLowerCase().includes(q)
+    const assignment = getConvAssignment(conv.phone)
+    const matchesFilter =
+      chatFilter === 'ALL' ||
+      (chatFilter === 'NEEDS_HUMAN' && conv.needsHuman) ||
+      (chatFilter === 'ASSIGNED' && Boolean(assignment?.assigned_to))
+    return matchesSearch && matchesFilter
+  })
+
+  const handleAddQuickReply = (e) => {
+    e.preventDefault()
+    const sc = newQrShortcut.trim()
+    const txt = newQrText.trim()
+    if (!sc || !txt) return toast.error('Enter both shortcut and reply text.')
+    const formattedSc = sc.startsWith('/') ? sc : `/${sc}`
+    const updated = [...quickReplies, { id: 'qr_' + Date.now(), shortcut: formattedSc, text: txt }]
+    setQuickReplies(updated)
+    try { localStorage.setItem('gw_quick_replies', JSON.stringify(updated)) } catch {}
+    setNewQrShortcut('')
+    setNewQrText('')
+    toast.success('Quick reply saved!')
+  }
+
+  const handleDeleteQuickReply = (id) => {
+    const updated = quickReplies.filter((q) => q.id !== id)
+    setQuickReplies(updated)
+    try { localStorage.setItem('gw_quick_replies', JSON.stringify(updated)) } catch {}
   }
 
   const handleResolveHumanHandOff = async () => {
@@ -703,15 +1092,47 @@ export default function Inbox() {
       <div className={`w-full md:w-80 lg:w-96 border-r border-gray-200 flex-col bg-gray-50/50 shrink-0 min-w-0 ${
         activeConv ? 'hidden md:flex' : 'flex'
       }`}>
-        <div className="p-3.5 sm:p-4 border-b border-gray-200 bg-white flex justify-between items-center">
-          <h2 className="font-bold text-brand-dark text-base sm:text-lg">Inbox</h2>
-          <span className="text-xs bg-gray-100 text-gray-600 px-2 py-0.5 rounded-full font-semibold">
-            {conversations.length} Chats
-          </span>
+        <div className="p-3.5 sm:p-4 border-b border-gray-200 bg-white space-y-2.5">
+          <div className="flex justify-between items-center">
+            <h2 className="font-bold text-brand-dark text-base sm:text-lg">Inbox</h2>
+            <span className="text-xs bg-gray-100 text-gray-600 px-2 py-0.5 rounded-full font-semibold">
+              {filteredConversations.length} Chats
+            </span>
+          </div>
+          <div className="relative">
+            <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+            <input
+              type="text"
+              value={chatSearch}
+              onChange={(e) => setChatSearch(e.target.value)}
+              placeholder="Search name or number..."
+              className="w-full pl-8 pr-3 py-1.5 bg-gray-50 border border-gray-200 rounded-xl text-xs outline-none focus:bg-white focus:ring-2 focus:ring-brand-blue"
+            />
+          </div>
+          <div className="flex gap-1.5 flex-wrap">
+            {[
+              { id: 'ALL', label: 'All' },
+              { id: 'NEEDS_HUMAN', label: 'Needs Human' },
+              { id: 'ASSIGNED', label: 'Assigned' },
+            ].map((f) => (
+              <button
+                key={f.id}
+                type="button"
+                onClick={() => setChatFilter(f.id)}
+                className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-colors ${
+                  chatFilter === f.id
+                    ? 'bg-brand-blue text-white'
+                    : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                }`}
+              >
+                {f.label}
+              </button>
+            ))}
+          </div>
         </div>
         <div className="flex-1 overflow-y-auto divide-y divide-gray-100">
-          {conversations.length > 0 ? (
-            conversations.map((conv) => (
+          {filteredConversations.length > 0 ? (
+            filteredConversations.map((conv) => (
               <div
                 key={conv.id}
                 onClick={() => setActiveConv(conv)}
@@ -732,12 +1153,20 @@ export default function Inbox() {
                 </div>
                 <p className="text-xs text-gray-500 truncate">{conv.lastMessage}</p>
 
-                {conv.needsHuman && (
-                  <span className="mt-2 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-100 text-red-700 border border-red-200">
-                    <AlertCircle className="w-3 h-3" />
-                    Needs Human
-                  </span>
-                )}
+                <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
+                  {conv.needsHuman && (
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-100 text-red-700 border border-red-200">
+                      <AlertCircle className="w-3 h-3" />
+                      Needs Human
+                    </span>
+                  )}
+                  {getConvAssignment(conv.phone)?.assigned_name && (
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
+                      <UserCheck className="w-3 h-3" />
+                      {getConvAssignment(conv.phone).assigned_name}
+                    </span>
+                  )}
+                </div>
               </div>
             ))
           ) : loading ? (
@@ -881,11 +1310,59 @@ export default function Inbox() {
                         )}
                       </div>
                     )}
-                    <p className="text-xs text-gray-400 font-mono truncate">{activeConv.phone}</p>
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <p className="text-xs text-gray-400 font-mono truncate">{activeConv.phone}</p>
+                      {(() => {
+                        const win = get24hWindowStatus(activeConv)
+                        return (
+                          <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${
+                            win.isOpen
+                              ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                              : 'bg-amber-50 text-amber-800 border-amber-200'
+                          }`}>
+                            {win.label}
+                          </span>
+                        )
+                      })()}
+                    </div>
                   </div>
                 </div>
 
                 <div className="flex items-center gap-1 sm:gap-2 shrink-0">
+                  {/* Agent Assignment Dropdown */}
+                  <select
+                    value={getConvAssignment(activeConv.phone)?.assigned_to || ''}
+                    onChange={(e) => handleAssignConversation(e.target.value)}
+                    className="hidden sm:block px-2 py-1.5 text-[11px] font-semibold text-gray-700 bg-gray-50 border border-gray-200 rounded-lg outline-none focus:ring-2 focus:ring-brand-blue max-w-[130px]"
+                    title="Assign conversation to agent"
+                  >
+                    <option value="">Unassigned</option>
+                    {teamAgents.map((a) => (
+                      <option key={a.id} value={a.id}>
+                        {a.name} ({a.role})
+                      </option>
+                    ))}
+                  </select>
+
+                  <button
+                    type="button"
+                    onClick={() => setCrmPanelOpen(!crmPanelOpen)}
+                    className={`flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold rounded-lg border transition-colors ${
+                      crmPanelOpen
+                        ? 'bg-amber-50 text-amber-800 border-amber-300'
+                        : 'text-gray-600 hover:text-amber-800 hover:bg-amber-50 border-gray-200'
+                    }`}
+                    title="Internal Notes & CRM Fields"
+                  >
+                    <StickyNote className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                    <span className="hidden lg:inline">Notes & CRM</span>
+                    {getConvNotes(activeConv.phone).length > 0 && (
+                      <span className="px-1.5 py-0.2 bg-amber-200 text-amber-900 rounded-full text-[10px] font-bold">
+                        {getConvNotes(activeConv.phone).length}
+                      </span>
+                    )}
+                  </button>
+
                   <button
                     onClick={() => setIsSelectMode(true)}
                     className="flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-gray-600 hover:text-brand-blue hover:bg-blue-50 border border-gray-200 rounded-lg transition-colors"
@@ -1040,7 +1517,66 @@ export default function Inbox() {
             )}
 
             {/* Send Reply Form (WhatsApp Web Bar with Attachment) */}
-            <div className="p-2 sm:p-3.5 border-t border-gray-200 bg-white w-full min-w-0">
+            <div className="p-2 sm:p-3.5 border-t border-gray-200 bg-white w-full min-w-0 relative">
+              {/* Quick Replies Popover */}
+              {quickReplyOpen && (
+                <div className="absolute bottom-full left-2 right-2 sm:left-4 sm:right-auto sm:w-96 mb-2 bg-white border border-gray-200 rounded-2xl shadow-xl p-3 z-30 space-y-2.5">
+                  <div className="flex items-center justify-between border-b border-gray-100 pb-2">
+                    <span className="text-xs font-extrabold text-brand-dark flex items-center gap-1.5">
+                      <Zap size={14} className="text-amber-500" /> Quick Replies
+                    </span>
+                    <button type="button" onClick={() => setQuickReplyOpen(false)} className="text-gray-400 hover:text-gray-600">
+                      <X size={15} />
+                    </button>
+                  </div>
+                  <div className="max-h-44 overflow-y-auto space-y-1.5">
+                    {quickReplies
+                      .filter((qr) => !newMessage.startsWith('/') || qr.shortcut.toLowerCase().includes(newMessage.toLowerCase()))
+                      .map((qr) => (
+                        <div key={qr.id} className="flex items-start justify-between gap-2 p-2 rounded-xl hover:bg-blue-50/70 border border-gray-100 group">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setNewMessage(qr.text)
+                              setQuickReplyOpen(false)
+                            }}
+                            className="text-left flex-1 min-w-0"
+                          >
+                            <span className="text-[11px] font-mono font-bold text-brand-orange block">{qr.shortcut}</span>
+                            <span className="text-xs text-gray-700 line-clamp-2">{qr.text}</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteQuickReply(qr.id)}
+                            className="opacity-0 group-hover:opacity-100 text-gray-400 hover:text-red-500 p-1"
+                            title="Delete"
+                          >
+                            <Trash2 size={12} />
+                          </button>
+                        </div>
+                      ))}
+                  </div>
+                  <form onSubmit={handleAddQuickReply} className="pt-2 border-t border-gray-100 flex gap-1.5">
+                    <input
+                      type="text"
+                      value={newQrShortcut}
+                      onChange={(e) => setNewQrShortcut(e.target.value)}
+                      placeholder="/tag"
+                      className="w-20 px-2 py-1 border border-gray-200 rounded-lg text-[11px] font-mono outline-none"
+                    />
+                    <input
+                      type="text"
+                      value={newQrText}
+                      onChange={(e) => setNewQrText(e.target.value)}
+                      placeholder="Reply text..."
+                      className="flex-1 px-2 py-1 border border-gray-200 rounded-lg text-[11px] outline-none"
+                    />
+                    <button type="submit" className="px-2.5 py-1 bg-brand-blue text-white rounded-lg text-[11px] font-bold flex items-center gap-0.5">
+                      <Plus size={12} /> Add
+                    </button>
+                  </form>
+                </div>
+              )}
               <form onSubmit={handleSend} className="flex items-center gap-1.5 sm:gap-2 w-full min-w-0">
                 {/* Hidden File Input */}
                 <input
@@ -1061,11 +1597,47 @@ export default function Inbox() {
                   <Paperclip size={20} />
                 </button>
 
+                {/* Send Approved Template Button */}
+                <button
+                  type="button"
+                  onClick={handleOpenTemplateModal}
+                  className="p-1.5 sm:p-2 text-gray-500 hover:text-brand-orange hover:bg-orange-50 rounded-xl transition-all shrink-0"
+                  title="Send Approved Template"
+                >
+                  <LayoutTemplate size={20} />
+                </button>
+
+                {/* Send Flow / Catalog / UPI Link */}
+                <button
+                  type="button"
+                  onClick={() => setInteractiveModalOpen(true)}
+                  className="p-1.5 sm:p-2 text-gray-500 hover:text-emerald-600 hover:bg-emerald-50 rounded-xl transition-all shrink-0"
+                  title="Send WhatsApp Flow, Product Catalog or UPI Link"
+                >
+                  <ShoppingBag size={20} />
+                </button>
+
+                {/* Quick Replies Button */}
+                <button
+                  type="button"
+                  onClick={() => setQuickReplyOpen((o) => !o)}
+                  className={`p-1.5 sm:p-2 rounded-xl transition-all shrink-0 ${
+                    quickReplyOpen ? 'bg-amber-100 text-amber-700' : 'text-gray-500 hover:text-amber-600 hover:bg-amber-50'
+                  }`}
+                  title="Quick Replies (/thanks, /pricing)"
+                >
+                  <Zap size={20} />
+                </button>
+
                 <input
                   type="text"
                   value={newMessage}
-                  onChange={(e) => setNewMessage(e.target.value)}
-                  placeholder={selectedFile ? 'Add a caption...' : 'Type a message...'}
+                  onChange={(e) => {
+                    const val = e.target.value
+                    setNewMessage(val)
+                    if (val.startsWith('/')) setQuickReplyOpen(true)
+                  }}
+                  placeholder={selectedFile ? 'Add a caption...' : 'Type a message or / for quick replies...'}
                   className="flex-1 min-w-0 px-3 sm:px-4 py-2 sm:py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-brand-blue outline-none text-sm transition-all"
                   autoFocus
                 />
@@ -1093,6 +1665,395 @@ export default function Inbox() {
           </div>
         )}
       </div>
+
+      {/* Send Approved Template Modal */}
+      {templateModalOpen && activeConv && (
+        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4" onClick={() => setTemplateModalOpen(false)}>
+          <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between border-b border-gray-100 pb-3">
+              <div>
+                <h3 className="font-bold text-brand-dark text-base">Send Approved Template</h3>
+                <p className="text-xs text-gray-500">To: {activeConv.name} ({activeConv.phone})</p>
+              </div>
+              <button type="button" onClick={() => setTemplateModalOpen(false)} className="p-1 text-gray-400 hover:text-gray-600">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {approvedTemplates.length === 0 ? (
+              <p className="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-xl p-4">
+                No approved templates found. Go to <strong>Templates</strong> to create or submit one from the Ready-to-Use Library.
+              </p>
+            ) : (
+              <form onSubmit={handleSendTemplateMessage} className="space-y-4">
+                <div>
+                  <label className="block text-xs font-bold text-gray-700 mb-1">Select Template</label>
+                  <select
+                    value={selectedTpl?.name || ''}
+                    onChange={(e) => {
+                      const found = approvedTemplates.find((t) => t.name === e.target.value)
+                      if (found) selectInboxTemplate(found)
+                    }}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-xl text-xs font-mono font-bold outline-none"
+                  >
+                    {approvedTemplates.map((t) => (
+                      <option key={t.id || t.name} value={t.name}>
+                        {t.name} ({t.category})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                {selectedTpl && (
+                  <div className="bg-[#ECE5DD] p-3 rounded-xl text-xs text-gray-800">
+                    <div className="bg-white p-3 rounded-xl rounded-tl-none shadow-2xs whitespace-pre-wrap">
+                      {selectedTpl.body_text}
+                    </div>
+                  </div>
+                )}
+
+                {Object.keys(tplVars).length > 0 && (
+                  <div className="space-y-2">
+                    {Object.keys(tplVars).sort((a, b) => Number(a) - Number(b)).map((num) => (
+                      <div key={num}>
+                        <label className="block text-[11px] font-bold text-gray-700 mb-1">
+                          Variable &#123;&#123;{num}&#125;&#125;
+                        </label>
+                        <input
+                          type="text"
+                          required
+                          value={tplVars[num]}
+                          onChange={(e) => setTplVars({ ...tplVars, [num]: e.target.value })}
+                          placeholder={`Enter value for {{${num}}}`}
+                          className="w-full px-3 py-2 border border-gray-300 rounded-xl text-xs outline-none focus:ring-2 focus:ring-brand-blue"
+                        />
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                <div className="flex justify-end gap-2 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => setTemplateModalOpen(false)}
+                    className="px-4 py-2 text-xs font-semibold text-gray-600 hover:bg-gray-100 rounded-xl"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={sendingTpl}
+                    className="px-5 py-2 bg-brand-orange hover:bg-orange-600 text-white font-bold text-xs rounded-xl disabled:opacity-50"
+                  >
+                    {sendingTpl ? 'Sending...' : 'Send Template'}
+                  </button>
+                </div>
+              </form>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* CRM & Internal Team Notes Side Panel */}
+      {crmPanelOpen && activeConv && (
+        <div className="w-full md:w-80 border-l border-gray-200 bg-white flex flex-col shrink-0 z-20 overflow-y-auto">
+          <div className="p-3.5 border-b border-gray-200 flex items-center justify-between bg-amber-50/40">
+            <div>
+              <h3 className="font-bold text-sm text-brand-dark flex items-center gap-1.5">
+                <StickyNote className="w-4 h-4 text-amber-600" />
+                CRM & Team Notes
+              </h3>
+              <p className="text-[11px] text-gray-500">Internal only — never sent to customer</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setCrmPanelOpen(false)}
+              className="p-1 text-gray-400 hover:text-gray-700 rounded-lg"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+
+          <div className="p-4 space-y-5 flex-1 overflow-y-auto">
+            {/* Mobile / Quick Agent Assignment */}
+            <div>
+              <label className="block text-[11px] font-bold text-gray-500 uppercase tracking-wider mb-1.5">
+                Assigned Agent
+              </label>
+              <select
+                value={getConvAssignment(activeConv.phone)?.assigned_to || ''}
+                onChange={(e) => handleAssignConversation(e.target.value)}
+                className="w-full px-3 py-2 text-xs font-semibold text-gray-800 bg-gray-50 border border-gray-200 rounded-xl outline-none focus:ring-2 focus:ring-brand-blue"
+              >
+                <option value="">Unassigned</option>
+                {teamAgents.map((a) => (
+                  <option key={a.id} value={a.id}>
+                    {a.name} ({a.role})
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {/* Contact Custom Fields */}
+            <div className="space-y-2.5 pt-3 border-t border-gray-100">
+              <label className="block text-[11px] font-bold text-gray-500 uppercase tracking-wider">
+                Contact Custom Fields
+              </label>
+              {(() => {
+                const contactRec = getActiveContactRecord(activeConv.phone)
+                const fields = contactRec?.custom_fields && typeof contactRec.custom_fields === 'object'
+                  ? Object.entries(contactRec.custom_fields)
+                  : []
+                return (
+                  <>
+                    {fields.length === 0 ? (
+                      <p className="text-xs text-gray-400 italic">No custom fields yet (e.g. City, Order Value).</p>
+                    ) : (
+                      <div className="space-y-1.5">
+                        {fields.map(([k, v]) => (
+                          <div key={k} className="flex items-center justify-between bg-gray-50 border border-gray-200 px-2.5 py-1.5 rounded-lg text-xs">
+                            <div className="truncate">
+                              <span className="font-bold text-gray-700">{k}:</span>{' '}
+                              <span className="text-gray-600">{String(v)}</span>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteCustomField(k)}
+                              className="text-gray-400 hover:text-red-500 p-0.5 shrink-0"
+                              title="Remove field"
+                            >
+                              <X className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                    <form onSubmit={handleSaveCustomField} className="grid grid-cols-2 gap-1.5 pt-1">
+                      <input
+                        type="text"
+                        value={customFieldKey}
+                        onChange={(e) => setCustomFieldKey(e.target.value)}
+                        placeholder="Field (e.g. City)"
+                        className="px-2.5 py-1.5 border border-gray-200 rounded-lg text-xs outline-none focus:ring-2 focus:ring-brand-blue"
+                      />
+                      <input
+                        type="text"
+                        value={customFieldVal}
+                        onChange={(e) => setCustomFieldVal(e.target.value)}
+                        placeholder="Value (e.g. Delhi)"
+                        className="px-2.5 py-1.5 border border-gray-200 rounded-lg text-xs outline-none focus:ring-2 focus:ring-brand-blue"
+                      />
+                      <button
+                        type="submit"
+                        disabled={savingField}
+                        className="col-span-2 py-1.5 bg-gray-900 hover:bg-gray-800 text-white text-xs font-bold rounded-lg disabled:opacity-50"
+                      >
+                        {savingField ? 'Saving...' : '+ Save Custom Field'}
+                      </button>
+                    </form>
+                  </>
+                )
+              })()}
+            </div>
+
+            {/* Internal Team Notes */}
+            <div className="space-y-2.5 pt-3 border-t border-gray-100">
+              <label className="block text-[11px] font-bold text-gray-500 uppercase tracking-wider">
+                Internal Team Notes
+              </label>
+              <form onSubmit={handleAddInternalNote} className="space-y-2">
+                <textarea
+                  rows={2}
+                  value={newNoteText}
+                  onChange={(e) => setNewNoteText(e.target.value)}
+                  placeholder="Write an internal note for your team..."
+                  className="w-full px-3 py-2 border border-amber-200 bg-amber-50/40 rounded-xl text-xs outline-none focus:ring-2 focus:ring-amber-400"
+                />
+                <button
+                  type="submit"
+                  disabled={savingNote || !newNoteText.trim()}
+                  className="w-full py-1.5 bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold rounded-lg disabled:opacity-50"
+                >
+                  {savingNote ? 'Adding...' : 'Add Internal Note'}
+                </button>
+              </form>
+
+              <div className="space-y-2">
+                {getConvNotes(activeConv.phone).length === 0 ? (
+                  <p className="text-xs text-gray-400 italic">No internal notes yet.</p>
+                ) : (
+                  getConvNotes(activeConv.phone).map((n) => (
+                    <div key={n.id} className="p-2.5 bg-amber-50 border border-amber-200 rounded-xl text-xs space-y-1">
+                      <div className="flex items-center justify-between text-[10px] text-amber-900 font-bold">
+                        <span>{n.author_name || 'Team'}</span>
+                        <div className="flex items-center gap-1.5">
+                          <span className="font-normal text-amber-700">
+                            {new Date(n.created_at).toLocaleDateString()}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteInternalNote(n.id)}
+                            className="text-amber-700 hover:text-red-600"
+                            title="Delete note"
+                          >
+                            <Trash2 className="w-3 h-3" />
+                          </button>
+                        </div>
+                      </div>
+                      <p className="text-gray-800 whitespace-pre-wrap">{n.note}</p>
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* WhatsApp Flows / Product Catalog / UPI Payment Modal */}
+      {interactiveModalOpen && activeConv && (
+        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4" onClick={() => setInteractiveModalOpen(false)}>
+          <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between border-b border-gray-100 pb-3">
+              <div>
+                <h3 className="font-bold text-brand-dark text-base">Flows, Catalog &amp; UPI Payment</h3>
+                <p className="text-xs text-gray-500">To: {activeConv.name} ({activeConv.phone})</p>
+              </div>
+              <button type="button" onClick={() => setInteractiveModalOpen(false)} className="p-1 text-gray-400 hover:text-gray-600">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-3 gap-1.5 bg-gray-100 p-1 rounded-xl">
+              {[
+                { id: 'upi', label: '💳 UPI Link' },
+                { id: 'flow', label: '📋 WA Flow' },
+                { id: 'catalog', label: '🛍️ Catalog' },
+              ].map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => setInteractiveType(t.id)}
+                  className={`py-2 rounded-lg text-xs font-bold transition-all ${
+                    interactiveType === t.id ? 'bg-white text-brand-dark shadow-2xs' : 'text-gray-600'
+                  }`}
+                >
+                  {t.label}
+                </button>
+              ))}
+            </div>
+
+            <form onSubmit={handleSendInteractive} className="space-y-3">
+              {interactiveType === 'upi' && (
+                <>
+                  <div>
+                    <label className="block text-xs font-bold text-gray-700 mb-1">Merchant UPI ID *</label>
+                    <input
+                      type="text"
+                      required
+                      value={upiId}
+                      onChange={(e) => setUpiId(e.target.value)}
+                      placeholder="e.g. business@okicici"
+                      className="w-full px-3 py-2 border border-gray-300 rounded-xl text-xs outline-none focus:ring-2 focus:ring-emerald-500"
+                    />
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <label className="block text-xs font-bold text-gray-700 mb-1">Amount (₹) *</label>
+                      <input
+                        type="number"
+                        min={1}
+                        required
+                        value={upiAmount}
+                        onChange={(e) => setUpiAmount(e.target.value)}
+                        placeholder="999"
+                        className="w-full px-3 py-2 border border-gray-300 rounded-xl text-xs outline-none focus:ring-2 focus:ring-emerald-500"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-bold text-gray-700 mb-1">Order / Note</label>
+                      <input
+                        type="text"
+                        value={upiNote}
+                        onChange={(e) => setUpiNote(e.target.value)}
+                        placeholder="Order #1024"
+                        className="w-full px-3 py-2 border border-gray-300 rounded-xl text-xs outline-none focus:ring-2 focus:ring-emerald-500"
+                      />
+                    </div>
+                  </div>
+                </>
+              )}
+
+              {interactiveType === 'flow' && (
+                <>
+                  <div>
+                    <label className="block text-xs font-bold text-gray-700 mb-1">Meta Published Flow ID *</label>
+                    <input
+                      type="text"
+                      required
+                      value={flowId}
+                      onChange={(e) => setFlowId(e.target.value)}
+                      placeholder="e.g. 123456789012345"
+                      className="w-full px-3 py-2 border border-gray-300 rounded-xl font-mono text-xs outline-none focus:ring-2 focus:ring-brand-blue"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-gray-700 mb-1">Button Label</label>
+                    <input
+                      type="text"
+                      value={flowCta}
+                      onChange={(e) => setFlowCta(e.target.value)}
+                      placeholder="Open Form"
+                      className="w-full px-3 py-2 border border-gray-300 rounded-xl text-xs outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-gray-700 mb-1">Message Body</label>
+                    <textarea
+                      rows={2}
+                      value={flowBody}
+                      onChange={(e) => setFlowBody(e.target.value)}
+                      className="w-full px-3 py-2 border border-gray-300 rounded-xl text-xs outline-none"
+                    />
+                  </div>
+                </>
+              )}
+
+              {interactiveType === 'catalog' && (
+                <div>
+                  <label className="block text-xs font-bold text-gray-700 mb-1">Catalog Message Body</label>
+                  <textarea
+                    rows={3}
+                    value={catalogBody}
+                    onChange={(e) => setCatalogBody(e.target.value)}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-xl text-xs outline-none"
+                  />
+                  <p className="text-[11px] text-gray-500 mt-1">
+                    Requires a Meta Commerce Catalog linked to your WABA in WhatsApp Manager.
+                  </p>
+                </div>
+              )}
+
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setInteractiveModalOpen(false)}
+                  className="px-4 py-2 text-xs font-semibold text-gray-600 hover:bg-gray-100 rounded-xl"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={sendingInteractive}
+                  className="px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl disabled:opacity-50"
+                >
+                  {sendingInteractive ? 'Sending...' : 'Send Now'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

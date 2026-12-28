@@ -22,7 +22,7 @@ router.get('/', auth, async (req, res) => {
 
 // Add a contact
 router.post('/', auth, async (req, res) => {
-  const { name, phone, tags, notes } = req.body;
+  const { name, phone, tags, notes, custom_fields } = req.body;
   if (!name || !phone) {
     return res.status(400).json({ error: 'Name and Phone number are required' });
   }
@@ -41,6 +41,10 @@ router.post('/', auth, async (req, res) => {
       ? tags 
       : (typeof tags === 'string' && tags.trim() ? tags.split(',').map(t => t.trim()) : []);
 
+    const safeCustomFields = (custom_fields && typeof custom_fields === 'object' && !Array.isArray(custom_fields))
+      ? custom_fields
+      : {};
+
     const { data, error } = await supabaseAdmin
       .from('contacts')
       .upsert({
@@ -48,7 +52,8 @@ router.post('/', auth, async (req, res) => {
         name: name.trim(),
         phone: phone.trim(),
         tags: tagArray,
-        notes: notes || null
+        notes: notes || null,
+        custom_fields: safeCustomFields
       }, { onConflict: 'user_id,phone' })
       .select()
       .single();
@@ -142,7 +147,7 @@ router.post('/bulk', auth, async (req, res) => {
 
 // Update an existing contact (preserves existing tags/notes unless explicitly provided)
 router.patch('/:id', auth, async (req, res) => {
-  const { name, tags, notes } = req.body;
+  const { name, tags, notes, custom_fields } = req.body;
   if (!name || !name.trim()) {
     return res.status(400).json({ error: 'Contact name is required' });
   }
@@ -156,6 +161,9 @@ router.patch('/:id', auth, async (req, res) => {
     }
     if (notes !== undefined) {
       updatePayload.notes = notes || null;
+    }
+    if (custom_fields !== undefined && typeof custom_fields === 'object' && !Array.isArray(custom_fields)) {
+      updatePayload.custom_fields = custom_fields;
     }
 
     const { data, error } = await supabaseAdmin

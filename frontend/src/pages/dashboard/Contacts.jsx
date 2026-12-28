@@ -11,21 +11,38 @@ import {
   CheckCircle2,
   AlertCircle,
   FileText,
-  Users
+  Users,
+  Pencil,
+  Send,
+  Filter,
+  X
 } from 'lucide-react'
+import { useNavigate } from 'react-router-dom'
 import * as XLSX from 'xlsx'
 import api from '../../lib/api'
 import toast from 'react-hot-toast'
 
 export default function Contacts() {
+  const navigate = useNavigate()
   const [contacts, setContacts] = useState([])
   const [loading, setLoading] = useState(true)
   const [search, setSearch] = useState('')
+  const [tagFilter, setTagFilter] = useState('ALL')
+  const [fieldKeyFilter, setFieldKeyFilter] = useState('ALL')
+  const [fieldValFilter, setFieldValFilter] = useState('')
 
   // Modal 1: Single Contact
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [formData, setFormData] = useState({ name: '', phone: '', tags: '' })
+
+  // Modal 3: Edit Contact + Custom Fields
+  const [editingContact, setEditingContact] = useState(null)
+  const [editForm, setEditForm] = useState({ name: '', tags: '' })
+  const [editCustomFields, setEditCustomFields] = useState({})
+  const [newFieldKey, setNewFieldKey] = useState('')
+  const [newFieldVal, setNewFieldVal] = useState('')
+  const [savingEdit, setSavingEdit] = useState(false)
 
   // Modal 2: Bulk Import (Excel / CSV or Paste)
   const [isBulkModalOpen, setIsBulkModalOpen] = useState(false)
@@ -87,6 +104,50 @@ export default function Contacts() {
       fetchContacts()
     } catch (err) {
       toast.error('Failed to delete contact')
+    }
+  }
+
+  const openEditModal = (contact) => {
+    setEditingContact(contact)
+    setEditForm({
+      name: contact.name || '',
+      tags: Array.isArray(contact.tags) ? contact.tags.join(', ') : '',
+    })
+    setEditCustomFields(
+      contact.custom_fields && typeof contact.custom_fields === 'object'
+        ? { ...contact.custom_fields }
+        : {}
+    )
+    setNewFieldKey('')
+    setNewFieldVal('')
+  }
+
+  const handleAddEditCustomField = () => {
+    const k = newFieldKey.trim()
+    const v = newFieldVal.trim()
+    if (!k || !v) return toast.error('Enter field name and value')
+    setEditCustomFields((prev) => ({ ...prev, [k]: v }))
+    setNewFieldKey('')
+    setNewFieldVal('')
+  }
+
+  const handleSaveEditContact = async (e) => {
+    e.preventDefault()
+    if (!editingContact || !editForm.name.trim()) return
+    setSavingEdit(true)
+    try {
+      await api.patch(`/api/contacts/${editingContact.id}`, {
+        name: editForm.name.trim(),
+        tags: editForm.tags,
+        custom_fields: editCustomFields,
+      })
+      toast.success('Contact updated!')
+      setEditingContact(null)
+      fetchContacts()
+    } catch (err) {
+      toast.error(err.response?.data?.error || 'Failed to update contact')
+    } finally {
+      setSavingEdit(false)
     }
   }
 
@@ -236,11 +297,62 @@ export default function Contacts() {
     document.body.removeChild(link)
   }
 
-  const filteredContacts = contacts.filter(c =>
-    c.name?.toLowerCase().includes(search.toLowerCase()) ||
-    c.phone?.includes(search) ||
-    (Array.isArray(c.tags) && c.tags.some(t => t.toLowerCase().includes(search.toLowerCase())))
-  )
+  const allTags = Array.from(
+    new Set(
+      contacts.flatMap((c) => (Array.isArray(c.tags) ? c.tags.map((t) => String(t).trim()).filter(Boolean) : []))
+    )
+  ).sort()
+
+  const allFieldKeys = Array.from(
+    new Set(
+      contacts.flatMap((c) =>
+        c.custom_fields && typeof c.custom_fields === 'object' ? Object.keys(c.custom_fields) : []
+      )
+    )
+  ).sort()
+
+  const filteredContacts = contacts.filter((c) => {
+    const q = search.toLowerCase()
+    const matchesSearch =
+      !q ||
+      c.name?.toLowerCase().includes(q) ||
+      c.phone?.includes(search) ||
+      (Array.isArray(c.tags) && c.tags.some((t) => t.toLowerCase().includes(q))) ||
+      (c.custom_fields &&
+        typeof c.custom_fields === 'object' &&
+        Object.entries(c.custom_fields).some(
+          ([k, v]) => k.toLowerCase().includes(q) || String(v).toLowerCase().includes(q)
+        ))
+
+    const matchesTag =
+      tagFilter === 'ALL' || (Array.isArray(c.tags) && c.tags.includes(tagFilter))
+
+    const matchesField =
+      fieldKeyFilter === 'ALL' ||
+      (c.custom_fields &&
+        typeof c.custom_fields === 'object' &&
+        Object.prototype.hasOwnProperty.call(c.custom_fields, fieldKeyFilter) &&
+        (!fieldValFilter.trim() ||
+          String(c.custom_fields[fieldKeyFilter] || '')
+            .toLowerCase()
+            .includes(fieldValFilter.trim().toLowerCase())))
+
+    return matchesSearch && matchesTag && matchesField
+  })
+
+  const handleBroadcastToSegment = () => {
+    const phones = filteredContacts.map((c) => c.phone).filter(Boolean)
+    if (phones.length === 0) return toast.error('No contacts in current segment')
+    const parts = []
+    if (tagFilter !== 'ALL') parts.push(`Tag: ${tagFilter}`)
+    if (fieldKeyFilter !== 'ALL') {
+      parts.push(`${fieldKeyFilter}${fieldValFilter ? `=${fieldValFilter}` : ''}`)
+    }
+    const label = parts.length > 0 ? `Segment (${parts.join(', ')})` : 'Filtered Segment'
+    navigate('/dashboard/broadcast', {
+      state: { segmentPhones: phones, segmentLabel: label },
+    })
+  }
 
   return (
     <div className="space-y-6">
@@ -293,20 +405,95 @@ export default function Contacts() {
 
       {/* Main Table Card */}
       <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
-        <div className="p-4 border-b border-gray-200 flex flex-col sm:flex-row justify-between sm:items-center gap-3">
-          <div className="relative w-full sm:w-80">
-            <Search className="absolute left-3.5 top-1/2 transform -translate-y-1/2 text-gray-400" size={16} />
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search by name, phone, tag..."
-              className="w-full pl-9 pr-4 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-brand-blue outline-none text-xs sm:text-sm"
-            />
+        <div className="p-4 border-b border-gray-200 space-y-3">
+          <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-3">
+            <div className="relative w-full sm:w-80">
+              <Search className="absolute left-3.5 top-1/2 transform -translate-y-1/2 text-gray-400" size={16} />
+              <input
+                type="text"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search by name, phone, tag, custom field..."
+                className="w-full pl-9 pr-4 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-brand-blue outline-none text-xs sm:text-sm"
+              />
+            </div>
+
+            <div className="flex items-center gap-3 flex-wrap">
+              <div className="text-xs text-gray-500 font-medium">
+                Showing <b>{filteredContacts.length}</b> of <b>{contacts.length}</b> contacts
+              </div>
+              {filteredContacts.length > 0 && (
+                <button
+                  type="button"
+                  onClick={handleBroadcastToSegment}
+                  className="px-3 py-1.5 bg-brand-blue hover:bg-blue-700 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-2xs transition-colors"
+                >
+                  <Send size={13} />
+                  <span>Broadcast to Segment ({filteredContacts.length})</span>
+                </button>
+              )}
+            </div>
           </div>
 
-          <div className="text-xs text-gray-500 font-medium">
-            Showing <b>{filteredContacts.length}</b> of <b>{contacts.length}</b> contacts
+          {/* Smart Segments Filter Bar */}
+          <div className="flex flex-wrap items-center gap-2 pt-1">
+            <span className="text-[11px] font-bold text-gray-500 uppercase tracking-wider flex items-center gap-1">
+              <Filter size={12} />
+              Smart Segments:
+            </span>
+            <select
+              value={tagFilter}
+              onChange={(e) => setTagFilter(e.target.value)}
+              className="px-2.5 py-1.5 border border-gray-200 bg-gray-50 rounded-lg text-xs font-semibold text-gray-700 outline-none focus:ring-2 focus:ring-brand-blue"
+            >
+              <option value="ALL">All Tags</option>
+              {allTags.map((t) => (
+                <option key={t} value={t}>
+                  Tag: {t}
+                </option>
+              ))}
+            </select>
+
+            <select
+              value={fieldKeyFilter}
+              onChange={(e) => {
+                setFieldKeyFilter(e.target.value)
+                setFieldValFilter('')
+              }}
+              className="px-2.5 py-1.5 border border-gray-200 bg-gray-50 rounded-lg text-xs font-semibold text-gray-700 outline-none focus:ring-2 focus:ring-brand-blue"
+            >
+              <option value="ALL">All Custom Fields</option>
+              {allFieldKeys.map((k) => (
+                <option key={k} value={k}>
+                  Field: {k}
+                </option>
+              ))}
+            </select>
+
+            {fieldKeyFilter !== 'ALL' && (
+              <input
+                type="text"
+                value={fieldValFilter}
+                onChange={(e) => setFieldValFilter(e.target.value)}
+                placeholder={`Filter ${fieldKeyFilter} value...`}
+                className="px-2.5 py-1.5 border border-gray-200 rounded-lg text-xs outline-none focus:ring-2 focus:ring-brand-blue w-40"
+              />
+            )}
+
+            {(tagFilter !== 'ALL' || fieldKeyFilter !== 'ALL' || search) && (
+              <button
+                type="button"
+                onClick={() => {
+                  setTagFilter('ALL')
+                  setFieldKeyFilter('ALL')
+                  setFieldValFilter('')
+                  setSearch('')
+                }}
+                className="text-xs font-semibold text-gray-500 hover:text-red-600 px-2 py-1"
+              >
+                Reset
+              </button>
+            )}
           </div>
         </div>
 
@@ -323,6 +510,7 @@ export default function Contacts() {
                   <th className="p-4">Name</th>
                   <th className="p-4">Phone Number</th>
                   <th className="p-4">Tags</th>
+                  <th className="p-4">Custom Fields</th>
                   <th className="p-4">Added On</th>
                   <th className="p-4 text-right">Actions</th>
                 </tr>
@@ -336,8 +524,31 @@ export default function Contacts() {
                       <div className="flex flex-wrap gap-1">
                         {Array.isArray(contact.tags) && contact.tags.length > 0 ? (
                           contact.tags.map((tag, idx) => (
-                            <span key={idx} className="bg-blue-50 text-brand-blue px-2 py-0.5 rounded-full text-[10px] font-bold border border-blue-100">
+                            <span
+                              key={idx}
+                              className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${
+                                String(tag).toUpperCase() === 'OPTED_OUT'
+                                  ? 'bg-red-50 text-red-700 border-red-200'
+                                  : 'bg-blue-50 text-brand-blue border-blue-100'
+                              }`}
+                            >
                               {tag}
+                            </span>
+                          ))
+                        ) : (
+                          <span className="text-gray-400 text-xs">—</span>
+                        )}
+                      </div>
+                    </td>
+                    <td className="p-4">
+                      <div className="flex flex-wrap gap-1">
+                        {contact.custom_fields && typeof contact.custom_fields === 'object' && Object.keys(contact.custom_fields).length > 0 ? (
+                          Object.entries(contact.custom_fields).map(([k, v]) => (
+                            <span
+                              key={k}
+                              className="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-amber-50 text-amber-800 border border-amber-200"
+                            >
+                              {k}: {String(v)}
                             </span>
                           ))
                         ) : (
@@ -347,13 +558,22 @@ export default function Contacts() {
                     </td>
                     <td className="p-4 text-gray-500 text-xs">{new Date(contact.created_at).toLocaleDateString()}</td>
                     <td className="p-4 text-right">
-                      <button
-                        onClick={() => handleDeleteContact(contact.id)}
-                        className="text-gray-400 hover:text-red-600 p-1.5 hover:bg-red-50 rounded-lg transition-colors"
-                        title="Delete contact"
-                      >
-                        <Trash2 size={16} />
-                      </button>
+                      <div className="inline-flex items-center gap-1">
+                        <button
+                          onClick={() => openEditModal(contact)}
+                          className="text-gray-400 hover:text-brand-blue p-1.5 hover:bg-blue-50 rounded-lg transition-colors"
+                          title="Edit contact & custom fields"
+                        >
+                          <Pencil size={15} />
+                        </button>
+                        <button
+                          onClick={() => handleDeleteContact(contact.id)}
+                          className="text-gray-400 hover:text-red-600 p-1.5 hover:bg-red-50 rounded-lg transition-colors"
+                          title="Delete contact"
+                        >
+                          <Trash2 size={16} />
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -582,6 +802,122 @@ export default function Contacts() {
                 )}
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* ============================================================== */}
+      {/* MODAL 3: EDIT CONTACT & CUSTOM FIELDS */}
+      {/* ============================================================== */}
+      {editingContact && (
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-xs flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-2xl shadow-xl w-full max-w-md p-6 space-y-4 animate-in fade-in duration-150 max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between border-b border-gray-100 pb-3">
+              <div>
+                <h2 className="text-lg font-bold text-brand-dark">Edit Contact & Custom Fields</h2>
+                <p className="text-xs text-gray-500 font-mono">{editingContact.phone}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setEditingContact(null)}
+                className="text-gray-400 hover:text-gray-600"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveEditContact} className="space-y-4">
+              <div>
+                <label className="block text-xs font-bold text-gray-700 mb-1">Full Name</label>
+                <input
+                  type="text"
+                  value={editForm.name}
+                  onChange={(e) => setEditForm({ ...editForm, name: e.target.value })}
+                  className="w-full px-3.5 py-2 border border-gray-300 rounded-xl outline-none focus:ring-2 focus:ring-brand-blue text-sm"
+                  required
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-gray-700 mb-1">Tags (comma separated)</label>
+                <input
+                  type="text"
+                  value={editForm.tags}
+                  onChange={(e) => setEditForm({ ...editForm, tags: e.target.value })}
+                  placeholder="e.g. VIP, Delhi, Repeat Buyer"
+                  className="w-full px-3.5 py-2 border border-gray-300 rounded-xl outline-none focus:ring-2 focus:ring-brand-blue text-sm"
+                />
+              </div>
+
+              <div className="space-y-2 pt-2 border-t border-gray-100">
+                <label className="block text-xs font-bold text-gray-700">
+                  Custom Fields (City, Order Value, Plan, etc.)
+                </label>
+                {Object.keys(editCustomFields).length > 0 && (
+                  <div className="space-y-1.5">
+                    {Object.entries(editCustomFields).map(([k, v]) => (
+                      <div key={k} className="flex items-center justify-between bg-amber-50 border border-amber-200 px-3 py-1.5 rounded-lg text-xs">
+                        <span>
+                          <strong className="text-amber-900">{k}:</strong>{' '}
+                          <span className="text-gray-800">{String(v)}</span>
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const next = { ...editCustomFields }
+                            delete next[k]
+                            setEditCustomFields(next)
+                          }}
+                          className="text-amber-700 hover:text-red-600"
+                        >
+                          <X size={14} />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                <div className="grid grid-cols-5 gap-2">
+                  <input
+                    type="text"
+                    value={newFieldKey}
+                    onChange={(e) => setNewFieldKey(e.target.value)}
+                    placeholder="Key (e.g. City)"
+                    className="col-span-2 px-2.5 py-1.5 border border-gray-300 rounded-lg text-xs outline-none focus:ring-2 focus:ring-brand-blue"
+                  />
+                  <input
+                    type="text"
+                    value={newFieldVal}
+                    onChange={(e) => setNewFieldVal(e.target.value)}
+                    placeholder="Value (e.g. Mumbai)"
+                    className="col-span-2 px-2.5 py-1.5 border border-gray-300 rounded-lg text-xs outline-none focus:ring-2 focus:ring-brand-blue"
+                  />
+                  <button
+                    type="button"
+                    onClick={handleAddEditCustomField}
+                    className="col-span-1 bg-gray-900 hover:bg-gray-800 text-white rounded-lg text-xs font-bold"
+                  >
+                    + Add
+                  </button>
+                </div>
+              </div>
+
+              <div className="flex justify-end gap-2.5 pt-2 border-t border-gray-100">
+                <button
+                  type="button"
+                  onClick={() => setEditingContact(null)}
+                  className="px-4 py-2 text-xs font-semibold text-gray-600 hover:bg-gray-100 rounded-xl"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingEdit}
+                  className="px-5 py-2 bg-brand-orange text-white rounded-xl text-xs font-bold hover:bg-orange-600 transition-colors disabled:opacity-50"
+                >
+                  {savingEdit ? 'Saving...' : 'Update Contact'}
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}

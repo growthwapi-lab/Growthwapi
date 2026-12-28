@@ -393,32 +393,6 @@ export default function Broadcast() {
     URL.revokeObjectURL(url)
   }
 
-  const handleRetargetFailed = () => {
-    if (!lastCampaignReport?.results?.length) return
-    const failedNums = lastCampaignReport.results
-      .filter((r) => !r.success && !r.skipped)
-      .map((r) => r.number)
-      .filter(Boolean)
-    if (failedNums.length === 0) {
-      return toast.error('No failed numbers to retarget.')
-    }
-    setNumbers(failedNums.join('\n'))
-    setCampaignName(`Retry - ${lastCampaignReport.campaignName}`)
-    toast.success(`Loaded ${failedNums.length} failed number(s) for retargeting!`)
-    window.scrollTo({ top: 0, behavior: 'smooth' })
-  }
-
-  const handleCancelScheduled = async (id) => {
-    if (!window.confirm('Cancel this scheduled broadcast?')) return
-    try {
-      await api.delete(`/api/whatsapp/broadcasts/${id}`)
-      toast.success('Scheduled broadcast cancelled.')
-      fetchBroadcasts()
-    } catch {
-      toast.error('Failed to cancel scheduled broadcast.')
-    }
-  }
-
   return (
     <div className="space-y-6">
       <div>

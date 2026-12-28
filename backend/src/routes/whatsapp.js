@@ -1146,6 +1146,25 @@ router.post('/webhook', async (req, res) => {
         // Handle incoming messages
         if (value.messages && value.messages[0]) {
           const message = value.messages[0];
+
+          // Deduplicate incoming Meta webhook deliveries by message.id to prevent double replies
+          if (!global.__gwProcessedWebhookMsgIds) {
+            global.__gwProcessedWebhookMsgIds = new Map();
+          }
+          if (message.id) {
+            const now = Date.now();
+            if (global.__gwProcessedWebhookMsgIds.has(message.id)) {
+              return res.sendStatus(200);
+            }
+            global.__gwProcessedWebhookMsgIds.set(message.id, now);
+            // Prune entries older than 10 minutes
+            if (global.__gwProcessedWebhookMsgIds.size > 500) {
+              for (const [k, ts] of global.__gwProcessedWebhookMsgIds.entries()) {
+                if (now - ts > 10 * 60 * 1000) global.__gwProcessedWebhookMsgIds.delete(k);
+              }
+            }
+          }
+
           const toNumber = value.metadata ? value.metadata.display_phone_number : 'unknown';
           const metaPhoneId = value.metadata ? value.metadata.phone_number_id : null;
 
@@ -1181,6 +1200,18 @@ router.post('/webhook', async (req, res) => {
           }
 
           if (matchedUser) {
+            // Also guard against duplicate delivery across server restarts via DB check
+            if (message.id) {
+              const { data: existingInbound } = await supabaseAdmin
+                .from('messages')
+                .select('id')
+                .eq('whatsapp_message_id', message.id)
+                .maybeSingle();
+              if (existingInbound) {
+                return res.sendStatus(200);
+              }
+            }
+
             const sentAtIso = message.timestamp
               ? new Date(parseInt(message.timestamp) * 1000).toISOString()
               : new Date().toISOString();
@@ -1194,6 +1225,7 @@ router.post('/webhook', async (req, res) => {
               direction: 'inbound',
               content: message,
               status: 'delivered',
+              whatsapp_message_id: message.id || null,
               sent_at: sentAtIso
             });
 

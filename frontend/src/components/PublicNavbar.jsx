@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import { ChevronDown, Menu, X, Sparkles, BookOpen, MessageCircle, Layers, HelpCircle, Briefcase } from 'lucide-react'
+import { ChevronDown, Menu, X, Sparkles, BookOpen, MessageCircle, Layers, HelpCircle } from 'lucide-react'
 import { useAuth } from '../contexts/AuthContext'
 
 export default function PublicNavbar({ activeRefCode = '' }) {
@@ -30,12 +30,6 @@ export default function PublicNavbar({ activeRefCode = '' }) {
   const ctaPath = user ? '/dashboard' : signupHref
 
   const platformItems = [
-    {
-      label: 'All Services',
-      desc: 'Broadcasts, AI Agent, Inbox CRM & APIs',
-      to: '/services',
-      icon: Briefcase,
-    },
     {
       label: 'Industry Solutions',
       desc: 'E-commerce, Coaching, Clinics & more',
@@ -68,7 +62,7 @@ export default function PublicNavbar({ activeRefCode = '' }) {
     },
   ]
 
-  const isPlatformActive = ['/services', '/industries', '/features-tour', '/setup-guide', '/whatsapp-widget', '/faq'].includes(pathname)
+  const isPlatformActive = ['/industries', '/features-tour', '/setup-guide', '/whatsapp-widget', '/faq'].includes(pathname)
 
   return (
     <header className="sticky top-0 z-50 bg-white/95 backdrop-blur-md border-b border-gray-200/80 shadow-[0_2px_16px_rgba(15,23,42,0.04)]">
@@ -135,13 +129,6 @@ export default function PublicNavbar({ activeRefCode = '' }) {
             className={`transition-colors ${pathname === '/services' ? 'text-[#F97316] font-extrabold' : 'hover:text-[#F97316]'}`}
           >
             Services
-          </Link>
-
-          <Link
-            to="/industries"
-            className={`transition-colors ${pathname === '/industries' ? 'text-[#F97316] font-extrabold' : 'hover:text-[#F97316]'}`}
-          >
-            Industries
           </Link>
 
           <Link
@@ -267,14 +254,6 @@ export default function PublicNavbar({ activeRefCode = '' }) {
             className={`block py-2 text-sm font-bold ${pathname === '/services' ? 'text-[#F97316]' : 'text-[#1E3A5F]'}`}
           >
             Services
-          </Link>
-
-          <Link
-            to="/industries"
-            onClick={() => setMobileOpen(false)}
-            className={`block py-2 text-sm font-bold ${pathname === '/industries' ? 'text-[#F97316]' : 'text-[#1E3A5F]'}`}
-          >
-            Industry Solutions
           </Link>
 
           <Link

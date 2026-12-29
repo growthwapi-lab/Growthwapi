@@ -17,6 +17,7 @@ import {
   ExternalLink
 } from 'lucide-react'
 import { useAuth } from '../contexts/AuthContext'
+import PublicNavbar from '../components/PublicNavbar'
 
 export default function AffiliateLanding() {
   const { user } = useAuth()
@@ -93,36 +94,7 @@ export default function AffiliateLanding() {
       </div>
 
       {/* ── STICKY NAVBAR ── */}
-      <nav className="sticky top-0 z-50 bg-white/90 backdrop-blur-md border-b border-gray-100">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex items-center justify-between">
-          <Link to="/" className="flex items-center gap-2">
-            <img src="/logo.png.png" alt="Growthwapi" className="h-9 sm:h-10 object-contain" />
-          </Link>
-
-          <div className="hidden md:flex items-center gap-7 text-sm font-bold text-gray-600">
-            <a href="#schedule" className="hover:text-brand-orange transition-colors">Commission Matrix</a>
-            <a href="#calculator" className="hover:text-brand-orange transition-colors">Income Calculator</a>
-            <a href="#how-it-works" className="hover:text-brand-orange transition-colors">How It Works</a>
-            <a href="#faq" className="hover:text-brand-orange transition-colors">FAQ</a>
-          </div>
-
-          <div className="flex items-center gap-3">
-            <Link
-              to="/login"
-              className="text-xs sm:text-sm font-bold text-brand-dark px-3.5 py-2 rounded-xl hover:bg-gray-100 transition-colors"
-            >
-              Login
-            </Link>
-            <button
-              onClick={handleCtaClick}
-              className="px-4 sm:px-5 py-2.5 bg-brand-orange hover:bg-orange-600 text-white text-xs sm:text-sm font-extrabold rounded-xl shadow-md shadow-orange-200 transition-all transform hover:-translate-y-0.5 flex items-center gap-1.5"
-            >
-              <span>Join for Free</span>
-              <ArrowRight size={15} />
-            </button>
-          </div>
-        </div>
-      </nav>
+      <PublicNavbar />
 
       {/* ── HERO SECTION ── */}
       <section className="relative pt-12 pb-20 sm:pt-20 sm:pb-28 overflow-hidden bg-gradient-to-b from-orange-50/40 via-white to-white">

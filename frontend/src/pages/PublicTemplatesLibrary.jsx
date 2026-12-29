@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { Search, Sparkles, ArrowRight, CheckCircle2, Eye, X, Copy, Check } from 'lucide-react'
 import { TEMPLATE_INDUSTRIES, PUBLIC_TEMPLATE_LIBRARY } from '../data/templateLibraryData'
 import { useAuth } from '../contexts/AuthContext'
+import PublicNavbar from '../components/PublicNavbar'
 
 export default function PublicTemplatesLibrary() {
   const { user } = useAuth()
@@ -46,46 +47,7 @@ export default function PublicTemplatesLibrary() {
   return (
     <div className="min-h-screen bg-[#F8FAFC] text-gray-900 font-sans">
       {/* ── PUBLIC NAVBAR ── */}
-      <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-gray-200">
-        <div className="max-w-7xl mx-auto px-5 sm:px-6 py-3.5 flex items-center justify-between gap-4">
-          <Link to="/" className="flex items-center gap-2 shrink-0">
-            <img src="/logo.png.png" alt="Growthwapi" className="h-9 md:h-10 object-contain" />
-          </Link>
-
-          <nav className="hidden md:flex items-center gap-6 text-sm font-semibold text-[#1E3A5F]">
-            <Link to="/" className="hover:text-[#F97316] transition-colors">Home</Link>
-            <Link to="/templates-library" className="text-[#F97316] font-extrabold">Templates Library</Link>
-            <Link to="/partner" className="hover:text-[#F97316] transition-colors">Partner Program</Link>
-            <a href="/#pricing" className="hover:text-[#F97316] transition-colors">Pricing</a>
-          </nav>
-
-          <div className="flex items-center gap-2.5">
-            {user ? (
-              <Link
-                to="/dashboard/templates"
-                className="bg-[#F97316] hover:bg-orange-600 text-white px-4 py-2 rounded-xl text-xs sm:text-sm font-bold shadow-sm transition-all"
-              >
-                Open Dashboard →
-              </Link>
-            ) : (
-              <>
-                <Link
-                  to="/login"
-                  className="hidden sm:inline-block border border-gray-300 text-[#1E3A5F] px-4 py-2 rounded-xl text-xs sm:text-sm font-bold hover:bg-gray-50 transition-all"
-                >
-                  Login
-                </Link>
-                <Link
-                  to="/signup"
-                  className="bg-[#F97316] hover:bg-orange-600 text-white px-4 py-2 rounded-xl text-xs sm:text-sm font-bold shadow-sm transition-all"
-                >
-                  Start Free Trial →
-                </Link>
-              </>
-            )}
-          </div>
-        </div>
-      </header>
+      <PublicNavbar />
 
       {/* ── HERO SECTION ── */}
       <section className="bg-gradient-to-b from-white to-[#F8FAFC] border-b border-gray-200 py-12 sm:py-16">

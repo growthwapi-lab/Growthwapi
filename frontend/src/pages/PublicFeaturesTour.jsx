@@ -14,6 +14,7 @@ import {
   Sparkles,
 } from 'lucide-react'
 import { useAuth } from '../contexts/AuthContext'
+import PublicNavbar from '../components/PublicNavbar'
 
 const FEATURES_LIST = [
   {
@@ -133,30 +134,7 @@ export default function PublicFeaturesTour() {
   return (
     <div className="min-h-screen bg-[#F8FAFC] text-gray-900 font-sans">
       {/* Navbar */}
-      <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-gray-200">
-        <div className="max-w-7xl mx-auto px-5 sm:px-6 py-3.5 flex items-center justify-between gap-4">
-          <Link to="/" className="flex items-center gap-2 shrink-0">
-            <img src="/logo.png.png" alt="Growthwapi" className="h-9 md:h-10 object-contain" />
-          </Link>
-          <nav className="hidden md:flex items-center gap-6 text-sm font-semibold text-[#1E3A5F]">
-            <Link to="/" className="hover:text-[#F97316] transition-colors">Home</Link>
-            <Link to="/features-tour" className="text-[#F97316] font-extrabold">Feature Tour</Link>
-            <Link to="/templates-library" className="hover:text-[#F97316] transition-colors">Templates Library</Link>
-            <Link to="/setup-guide" className="hover:text-[#F97316] transition-colors">Setup Guide</Link>
-            <Link to="/partner" className="hover:text-[#F97316] transition-colors">Partner Program</Link>
-          </nav>
-          <div className="flex items-center gap-2.5">
-            {!user && (
-              <Link to="/login" className="hidden sm:inline-block border border-gray-300 text-[#1E3A5F] px-4 py-2 rounded-xl text-xs sm:text-sm font-bold hover:bg-gray-50">
-                Login
-              </Link>
-            )}
-            <Link to={ctaPath} className="bg-[#F97316] hover:bg-orange-600 text-white px-4 py-2 rounded-xl text-xs sm:text-sm font-bold shadow-sm">
-              {user ? 'Open Dashboard →' : 'Start Free Trial →'}
-            </Link>
-          </div>
-        </div>
-      </header>
+      <PublicNavbar />
 
       {/* Hero */}
       <section className="bg-gradient-to-r from-slate-900 via-[#1E3A5F] to-blue-950 text-white py-14 sm:py-16">

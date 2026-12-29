@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import api from '../lib/api'
+import PublicNavbar from '../components/PublicNavbar'
 
 // ─── Animation hook: triggers when element enters viewport ───
 function useInView(threshold = 0.15) {
@@ -758,96 +759,10 @@ export default function LandingPage() {
       <div className="min-h-screen font-sans text-gray-900 overflow-x-hidden bg-white">
 
         {/* ── NAVBAR ── */}
-        <nav className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
-          scrolled ? 'bg-white/95 backdrop-blur-md shadow-[0_4px_24px_rgba(15,23,42,0.08)] border-b border-gray-100' : 'bg-white/80 backdrop-blur-sm'
-        }`}>
-          <div className="max-w-7xl mx-auto px-5 sm:px-6 py-3.5 flex items-center justify-between">
-            <a href="/" className="flex items-center gap-2 shrink-0">
-              <img src="/logo.png.png" alt="Growthwapi" className="h-9 md:h-11 object-contain" />
-            </a>
-
-            <div className="hidden lg:flex items-center gap-7 text-sm font-semibold text-[#1E3A5F]">
-              <a href="#features" className="hover:text-[#F97316] transition-colors">Features</a>
-              <a href="#industries" className="hover:text-[#F97316] transition-colors">Industries</a>
-              <Link to="/templates-library" className="hover:text-[#F97316] transition-colors">Templates</Link>
-              <a href="#pricing" className="hover:text-[#F97316] transition-colors">Pricing</a>
-              <a href="#faq" className="hover:text-[#F97316] transition-colors">FAQ</a>
-              <a href="#contact" className="hover:text-[#F97316] transition-colors">Contact</a>
-              <Link
-                to="/partner"
-                className="text-[#F97316] font-extrabold flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-orange-50 hover:bg-orange-100 border border-orange-200 transition-all text-xs"
-              >
-                <span>💰</span>
-                <span>Earn Now</span>
-              </Link>
-            </div>
-
-            <div className="hidden lg:flex items-center gap-3">
-              <Link
-                to="/login"
-                className="border border-gray-300 text-[#1E3A5F] px-4 py-2 rounded-xl text-sm font-bold hover:border-[#1E3A5F] hover:bg-slate-50 transition-all"
-              >
-                Login
-              </Link>
-              <RippleButton
-                to={activeRefCode ? `/signup?ref=${activeRefCode}` : '/signup'}
-                className="bg-[#F97316] text-white px-5 py-2.5 rounded-xl text-sm font-bold hover:bg-orange-600 transition-colors shadow-lg shadow-orange-200/60"
-              >
-                Start Free Trial →
-              </RippleButton>
-            </div>
-
-            {/* Mobile hamburger */}
-            <button
-              type="button"
-              onClick={() => setMobileOpen(o => !o)}
-              className="lg:hidden p-2 text-[#1E3A5F] rounded-lg hover:bg-gray-100"
-              aria-label="Toggle menu"
-            >
-              <div className="w-6 h-0.5 bg-current mb-1.5" />
-              <div className="w-6 h-0.5 bg-current mb-1.5" />
-              <div className="w-6 h-0.5 bg-current" />
-            </button>
-          </div>
-
-          {/* Mobile menu */}
-          {mobileOpen && (
-            <div className="lg:hidden bg-white border-t border-gray-100 px-6 pb-5 pt-2 space-y-2.5 shadow-xl">
-              <Link to="/partner" onClick={() => setMobileOpen(false)} className="flex items-center gap-2 py-2 text-[#F97316] font-bold text-sm">
-                <span>💰</span>
-                <span>Earn Now (Partner Program)</span>
-              </Link>
-              {[
-                { label: 'Features', href: '#features' },
-                { label: 'Industries', href: '#industries' },
-                { label: 'Pricing', href: '#pricing' },
-                { label: 'FAQ', href: '#faq' },
-                { label: 'Contact Us', href: '#contact' },
-              ].map(l => (
-                <a key={l.label} href={l.href} onClick={() => setMobileOpen(false)} className="block py-1.5 text-[#1E3A5F] font-semibold text-sm">
-                  {l.label}
-                </a>
-              ))}
-              <Link to="/templates-library" onClick={() => setMobileOpen(false)} className="block py-1.5 text-[#1E3A5F] font-semibold text-sm">
-                Templates Library (50+)
-              </Link>
-              <a href="https://wa.me/918757309209" target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 py-2 text-emerald-600 font-bold border-t border-gray-100 pt-3 text-sm">
-                <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
-                <span>WhatsApp: +91 87573 09209</span>
-              </a>
-              <a href="mailto:growthwapi@gmail.com" className="block py-1 text-xs text-gray-500 font-medium">
-                ✉️ growthwapi@gmail.com
-              </a>
-              <div className="pt-2 flex gap-2">
-                <Link to="/login" onClick={() => setMobileOpen(false)} className="flex-1 text-center border border-[#1E3A5F] text-[#1E3A5F] py-2.5 rounded-xl font-bold text-sm">Login</Link>
-                <Link to={activeRefCode ? `/signup?ref=${activeRefCode}` : '/signup'} onClick={() => setMobileOpen(false)} className="flex-1 text-center bg-[#F97316] text-white py-2.5 rounded-xl font-bold text-sm">Start Trial</Link>
-              </div>
-            </div>
-          )}
-        </nav>
+        <PublicNavbar activeRefCode={activeRefCode} />
 
         {/* ── HERO SECTION ── */}
-        <section className="pt-28 pb-16 sm:pt-32 sm:pb-24 relative overflow-hidden" style={{ background: 'radial-gradient(circle at 80% 20%, #FFF7ED 0%, #FFFFFF 55%, #F8FAFC 100%)' }}>
+        <section className="pt-14 pb-16 sm:pt-20 sm:pb-24 relative overflow-hidden" style={{ background: 'radial-gradient(circle at 80% 20%, #FFF7ED 0%, #FFFFFF 55%, #F8FAFC 100%)' }}>
           <div className="max-w-7xl mx-auto px-5 sm:px-6 grid lg:grid-cols-12 gap-10 lg:gap-12 items-center">
             {/* Left Copy */}
             <div className="lg:col-span-6 space-y-6">

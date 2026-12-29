@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { Routes, Route } from 'react-router-dom'
+import { Routes, Route, useLocation } from 'react-router-dom'
 import api from './lib/api'
 import LandingPage from './pages/LandingPage'
 import LoginPage from './pages/auth/LoginPage'
@@ -31,6 +31,28 @@ import PublicFeaturesTour from './pages/PublicFeaturesTour'
 import PublicWhatsAppWidget from './pages/PublicWhatsAppWidget'
 import ProtectedRoute from './components/ProtectedRoute'
 
+function ScrollToTop() {
+  const { pathname, hash } = useLocation()
+
+  useEffect(() => {
+    if (hash) {
+      const targetId = hash.replace('#', '')
+      setTimeout(() => {
+        const el = document.getElementById(targetId)
+        if (el) {
+          el.scrollIntoView({ behavior: 'smooth' })
+          return
+        }
+        window.scrollTo({ top: 0, behavior: 'instant' })
+      }, 80)
+    } else {
+      window.scrollTo({ top: 0, behavior: 'instant' })
+    }
+  }, [pathname, hash])
+
+  return null
+}
+
 function App() {
   useEffect(() => {
     // Pre-warm backend API to wake up Render free tier early in background
@@ -38,7 +60,9 @@ function App() {
   }, [])
 
   return (
-    <Routes>
+    <>
+      <ScrollToTop />
+      <Routes>
       <Route path="/" element={<LandingPage />} />
       <Route path="/partner" element={<AffiliateLanding />} />
       <Route path="/earn" element={<AffiliateLanding />} />
@@ -80,6 +104,7 @@ function App() {
         <Route path="admin" element={<AdminDashboard />} />
       </Route>
     </Routes>
+    </>
   )
 }
 

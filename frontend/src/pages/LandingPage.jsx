@@ -1221,14 +1221,14 @@ export default function LandingPage() {
                 <h4 className="text-white font-bold text-sm uppercase tracking-wider mb-4 border-b border-white/10 pb-2">Platform</h4>
                 <ul className="space-y-2.5 text-gray-300 text-sm">
                   <li><Link to="/partner" className="text-[#F97316] font-bold hover:underline transition-colors flex items-center gap-1.5"><span>💰</span> Affiliate &amp; Partner Program</Link></li>
+                  <li><Link to="/services" className="hover:text-[#F97316] transition-colors">Services &amp; Capabilities</Link></li>
+                  <li><Link to="/industries" className="hover:text-[#F97316] transition-colors">Industry Solutions</Link></li>
                   <li><Link to="/templates-library" className="hover:text-[#F97316] transition-colors">Templates Library (50+)</Link></li>
+                  <li><Link to="/pricing" className="hover:text-[#F97316] transition-colors">Pricing Plans</Link></li>
+                  <li><Link to="/faq" className="hover:text-[#F97316] transition-colors">Frequently Asked Questions</Link></li>
                   <li><Link to="/features-tour" className="hover:text-[#F97316] transition-colors">Feature Tour</Link></li>
                   <li><Link to="/setup-guide" className="hover:text-[#F97316] transition-colors">WhatsApp Setup Guide</Link></li>
                   <li><Link to="/whatsapp-widget" className="hover:text-[#F97316] transition-colors">Free Chat Widget &amp; QR</Link></li>
-                  <li><a href="#features" className="hover:text-[#F97316] transition-colors">Features &amp; Tools</a></li>
-                  <li><a href="#industries" className="hover:text-[#F97316] transition-colors">Industry Solutions</a></li>
-                  <li><a href="#pricing" className="hover:text-[#F97316] transition-colors">Pricing Plans</a></li>
-                  <li><a href="#faq" className="hover:text-[#F97316] transition-colors">Frequently Asked Questions</a></li>
                   <li><Link to="/login" className="hover:text-[#F97316] transition-colors">Client Login</Link></li>
                   <li><Link to="/signup" className="hover:text-[#F97316] transition-colors">Start 7-Day Free Trial</Link></li>
                 </ul>

@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import { ChevronDown, Menu, X, Sparkles, BookOpen, MessageCircle, Layers, HelpCircle } from 'lucide-react'
+import { ChevronDown, Menu, X, Sparkles, BookOpen, MessageCircle, Layers, HelpCircle, Briefcase } from 'lucide-react'
 import { useAuth } from '../contexts/AuthContext'
 
 export default function PublicNavbar({ activeRefCode = '' }) {
@@ -31,6 +31,18 @@ export default function PublicNavbar({ activeRefCode = '' }) {
 
   const platformItems = [
     {
+      label: 'All Services',
+      desc: 'Broadcasts, AI Agent, Inbox CRM & APIs',
+      to: '/services',
+      icon: Briefcase,
+    },
+    {
+      label: 'Industry Solutions',
+      desc: 'E-commerce, Coaching, Clinics & more',
+      to: '/industries',
+      icon: Layers,
+    },
+    {
       label: 'Feature Tour',
       desc: 'Explore Inbox, AI Agent & Broadcasts',
       to: '/features-tour',
@@ -49,20 +61,14 @@ export default function PublicNavbar({ activeRefCode = '' }) {
       icon: MessageCircle,
     },
     {
-      label: 'Industry Solutions',
-      desc: 'E-commerce, Coaching, Clinics & more',
-      to: '/#industries',
-      icon: Layers,
-    },
-    {
-      label: 'FAQs & Support',
-      desc: 'Answers & live WhatsApp help',
-      to: '/#faq',
+      label: 'FAQs & Help Center',
+      desc: 'Answers & live WhatsApp support',
+      to: '/faq',
       icon: HelpCircle,
     },
   ]
 
-  const isPlatformActive = ['/features-tour', '/setup-guide', '/whatsapp-widget'].includes(pathname)
+  const isPlatformActive = ['/services', '/industries', '/features-tour', '/setup-guide', '/whatsapp-widget', '/faq'].includes(pathname)
 
   return (
     <header className="sticky top-0 z-50 bg-white/95 backdrop-blur-md border-b border-gray-200/80 shadow-[0_2px_16px_rgba(15,23,42,0.04)]">
@@ -125,14 +131,38 @@ export default function PublicNavbar({ activeRefCode = '' }) {
           </div>
 
           <Link
+            to="/services"
+            className={`transition-colors ${pathname === '/services' ? 'text-[#F97316] font-extrabold' : 'hover:text-[#F97316]'}`}
+          >
+            Services
+          </Link>
+
+          <Link
+            to="/industries"
+            className={`transition-colors ${pathname === '/industries' ? 'text-[#F97316] font-extrabold' : 'hover:text-[#F97316]'}`}
+          >
+            Industries
+          </Link>
+
+          <Link
             to="/templates-library"
             className={`transition-colors ${pathname === '/templates-library' ? 'text-[#F97316] font-extrabold' : 'hover:text-[#F97316]'}`}
           >
-            Templates Library
+            Templates
           </Link>
 
-          <Link to="/#pricing" className="hover:text-[#F97316] transition-colors">
+          <Link
+            to="/pricing"
+            className={`transition-colors ${pathname === '/pricing' ? 'text-[#F97316] font-extrabold' : 'hover:text-[#F97316]'}`}
+          >
             Pricing
+          </Link>
+
+          <Link
+            to="/faq"
+            className={`transition-colors ${pathname === '/faq' ? 'text-[#F97316] font-extrabold' : 'hover:text-[#F97316]'}`}
+          >
+            FAQ
           </Link>
 
           <Link to="/#contact" className="hover:text-[#F97316] transition-colors">
@@ -232,11 +262,35 @@ export default function PublicNavbar({ activeRefCode = '' }) {
           </div>
 
           <Link
-            to="/#pricing"
+            to="/services"
             onClick={() => setMobileOpen(false)}
-            className="block py-2 text-sm font-bold text-[#1E3A5F]"
+            className={`block py-2 text-sm font-bold ${pathname === '/services' ? 'text-[#F97316]' : 'text-[#1E3A5F]'}`}
+          >
+            Services
+          </Link>
+
+          <Link
+            to="/industries"
+            onClick={() => setMobileOpen(false)}
+            className={`block py-2 text-sm font-bold ${pathname === '/industries' ? 'text-[#F97316]' : 'text-[#1E3A5F]'}`}
+          >
+            Industry Solutions
+          </Link>
+
+          <Link
+            to="/pricing"
+            onClick={() => setMobileOpen(false)}
+            className={`block py-2 text-sm font-bold ${pathname === '/pricing' ? 'text-[#F97316]' : 'text-[#1E3A5F]'}`}
           >
             Pricing
+          </Link>
+
+          <Link
+            to="/faq"
+            onClick={() => setMobileOpen(false)}
+            className={`block py-2 text-sm font-bold ${pathname === '/faq' ? 'text-[#F97316]' : 'text-[#1E3A5F]'}`}
+          >
+            FAQ
           </Link>
 
           <Link

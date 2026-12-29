@@ -29,6 +29,10 @@ import PublicTemplatesLibrary from './pages/PublicTemplatesLibrary'
 import PublicSetupGuide from './pages/PublicSetupGuide'
 import PublicFeaturesTour from './pages/PublicFeaturesTour'
 import PublicWhatsAppWidget from './pages/PublicWhatsAppWidget'
+import PublicServices from './pages/PublicServices'
+import PublicIndustries from './pages/PublicIndustries'
+import PublicPricing from './pages/PublicPricing'
+import PublicFaq from './pages/PublicFaq'
 import ProtectedRoute from './components/ProtectedRoute'
 
 function ScrollToTop() {
@@ -71,6 +75,10 @@ function App() {
       <Route path="/setup-guide" element={<PublicSetupGuide />} />
       <Route path="/features-tour" element={<PublicFeaturesTour />} />
       <Route path="/whatsapp-widget" element={<PublicWhatsAppWidget />} />
+      <Route path="/services" element={<PublicServices />} />
+      <Route path="/industries" element={<PublicIndustries />} />
+      <Route path="/pricing" element={<PublicPricing />} />
+      <Route path="/faq" element={<PublicFaq />} />
       <Route path="/login" element={<LoginPage />} />
       <Route path="/signup" element={<SignupPage />} />
       <Route path="/forgot-password" element={<ForgotPasswordPage />} />

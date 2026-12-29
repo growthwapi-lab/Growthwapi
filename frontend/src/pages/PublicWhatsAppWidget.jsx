@@ -46,29 +46,29 @@ export default function PublicWhatsAppWidget() {
   }
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] text-gray-900 font-sans">
+    <div className="bg-[#F8FAFC] text-gray-900 font-sans overflow-x-hidden">
       {/* Public Navbar */}
       <PublicNavbar />
 
       {/* Hero */}
-      <section className="bg-white border-b border-gray-200 py-12">
-        <div className="max-w-5xl mx-auto px-5 sm:px-6 text-center space-y-3">
+      <section className="bg-white border-b border-gray-200 py-8 sm:py-12">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 text-center space-y-2.5">
           <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-extrabold">
             <Sparkles size={13} /> 100% Free Forever Tool by Growthwapi
           </span>
-          <h1 className="text-3xl sm:text-4xl font-black text-[#1E3A5F]">
+          <h1 className="text-2xl sm:text-4xl font-black text-[#1E3A5F]">
             Free WhatsApp Chat Widget &amp; Link / QR Generator
           </h1>
-          <p className="text-sm sm:text-base text-gray-600 max-w-2xl mx-auto">
+          <p className="text-xs sm:text-base text-gray-600 max-w-2xl mx-auto">
             Create a floating WhatsApp button for your website, a direct <code>wa.me</code> link, and a scannable QR code in 30 seconds — no coding needed.
           </p>
         </div>
       </section>
 
       {/* Builder Grid */}
-      <main className="max-w-6xl mx-auto px-5 sm:px-6 py-10 grid lg:grid-cols-12 gap-8">
+      <main className="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-10 grid lg:grid-cols-12 gap-6 sm:gap-8">
         {/* Left: Form */}
-        <div className="lg:col-span-6 bg-white rounded-3xl border border-gray-200 p-6 sm:p-7 shadow-2xs space-y-5">
+        <div className="lg:col-span-6 min-w-0 bg-white rounded-3xl border border-gray-200 p-5 sm:p-7 shadow-2xs space-y-5">
           <h2 className="font-extrabold text-[#1E3A5F] text-lg flex items-center gap-2">
             <MessageCircle size={20} className="text-[#25D366]" /> Customize Your Widget &amp; Link
           </h2>
@@ -155,9 +155,9 @@ export default function PublicWhatsAppWidget() {
         </div>
 
         {/* Right: QR + Embed Code + Live Preview */}
-        <div className="lg:col-span-6 space-y-6">
+        <div className="lg:col-span-6 min-w-0 space-y-6">
           {/* QR + Live Button Preview */}
-          <div className="bg-white rounded-3xl border border-gray-200 p-6 shadow-2xs grid sm:grid-cols-2 gap-6 items-center">
+          <div className="bg-white rounded-3xl border border-gray-200 p-5 sm:p-6 shadow-2xs grid sm:grid-cols-2 gap-6 items-center">
             <div className="flex flex-col items-center text-center space-y-2">
               <span className="text-xs font-bold text-gray-500 uppercase tracking-wider flex items-center gap-1">
                 <QrCode size={14} /> Scannable QR Code
@@ -214,7 +214,7 @@ export default function PublicWhatsAppWidget() {
                 {copiedKey === 'code' ? 'Copied Code!' : 'Copy HTML'}
               </button>
             </div>
-            <pre className="bg-slate-900 text-slate-100 p-4 rounded-2xl text-[11px] font-mono overflow-x-auto leading-relaxed">
+            <pre className="bg-slate-900 text-slate-100 p-4 rounded-2xl text-[11px] font-mono whitespace-pre-wrap break-all leading-relaxed max-w-full overflow-x-auto">
               <code>{embedCode}</code>
             </pre>
             <p className="text-[11px] text-gray-500">

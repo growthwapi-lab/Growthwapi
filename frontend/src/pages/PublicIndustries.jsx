@@ -101,7 +101,7 @@ export default function PublicIndustries() {
   const selected = INDUSTRIES.find((i) => i.id === activeId) || INDUSTRIES[0]
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] text-gray-900 font-sans">
+    <div className="min-h-screen bg-[#F8FAFC] text-gray-900 font-sans overflow-x-hidden">
       <PublicNavbar />
 
       {/* Hero */}
@@ -120,21 +120,21 @@ export default function PublicIndustries() {
       </section>
 
       {/* Interactive Industry Explorer */}
-      <main className="max-w-7xl mx-auto px-5 sm:px-6 py-12 space-y-12">
-        <div className="flex flex-wrap justify-center gap-2.5">
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 py-8 sm:py-12 space-y-8 sm:space-y-12">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 max-w-4xl mx-auto">
           {INDUSTRIES.map((ind) => (
             <button
               key={ind.id}
               type="button"
               onClick={() => setActiveId(ind.id)}
-              className={`px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-bold flex items-center gap-2 border transition-all ${
+              className={`px-3 py-2.5 rounded-2xl text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 border transition-all text-center ${
                 activeId === ind.id
                   ? 'bg-[#1E3A5F] text-white border-[#1E3A5F] shadow-md'
                   : 'bg-white text-gray-700 border-gray-200 hover:border-[#F97316]'
               }`}
             >
-              <span>{ind.icon}</span>
-              <span>{ind.label}</span>
+              <span className="shrink-0">{ind.icon}</span>
+              <span className="truncate">{ind.label}</span>
             </button>
           ))}
         </div>

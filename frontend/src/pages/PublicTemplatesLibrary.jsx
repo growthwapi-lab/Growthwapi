@@ -45,7 +45,7 @@ export default function PublicTemplatesLibrary() {
   const useTargetPath = user ? '/dashboard/templates' : '/signup'
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] text-gray-900 font-sans">
+    <div className="min-h-screen bg-[#F8FAFC] text-gray-900 font-sans overflow-x-hidden">
       {/* ── PUBLIC NAVBAR ── */}
       <PublicNavbar />
 
@@ -98,14 +98,14 @@ export default function PublicTemplatesLibrary() {
       </section>
 
       {/* ── MAIN CONTENT ── */}
-      <main className="max-w-7xl mx-auto px-5 sm:px-6 py-10 grid lg:grid-cols-12 gap-8">
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 py-8 sm:py-10 grid lg:grid-cols-12 gap-6 sm:gap-8">
         {/* Left Sidebar: Industries */}
-        <aside className="lg:col-span-3 space-y-3">
-          <div className="bg-white rounded-2xl border border-gray-200 p-4 shadow-2xs lg:sticky lg:top-24">
-            <h2 className="text-xs font-black uppercase tracking-wider text-gray-400 mb-3 px-2">
+        <aside className="lg:col-span-3 min-w-0 space-y-3">
+          <div className="bg-white rounded-2xl border border-gray-200 p-3.5 sm:p-4 shadow-2xs lg:sticky lg:top-24">
+            <h2 className="text-xs font-black uppercase tracking-wider text-gray-400 mb-3 px-1">
               Industries ({TEMPLATE_INDUSTRIES.length - 1})
             </h2>
-            <div className="flex lg:flex-col gap-1.5 overflow-x-auto pb-1 lg:pb-0">
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:flex lg:flex-col gap-1.5">
               {TEMPLATE_INDUSTRIES.map((ind) => {
                 const isActive = selectedIndustry === ind.id
                 return (
@@ -113,17 +113,17 @@ export default function PublicTemplatesLibrary() {
                     key={ind.id}
                     type="button"
                     onClick={() => setSelectedIndustry(ind.id)}
-                    className={`flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap shrink-0 ${
+                    className={`flex items-center justify-between gap-1.5 px-2.5 sm:px-3 py-2 sm:py-2.5 rounded-xl text-[11px] sm:text-xs font-bold transition-all min-w-0 ${
                       isActive
                         ? 'bg-[#F97316] text-white shadow-sm'
-                        : 'text-gray-700 hover:bg-gray-100'
+                        : 'text-gray-700 hover:bg-gray-100 bg-gray-50/70 lg:bg-transparent'
                     }`}
                   >
-                    <span className="flex items-center gap-2">
-                      <span>{ind.icon}</span>
-                      <span>{ind.label}</span>
+                    <span className="flex items-center gap-1.5 min-w-0">
+                      <span className="shrink-0">{ind.icon}</span>
+                      <span className="truncate">{ind.label}</span>
                     </span>
-                    <span className={`text-[10px] px-2 py-0.5 rounded-full ${
+                    <span className={`text-[10px] px-1.5 py-0.5 rounded-full shrink-0 ${
                       isActive ? 'bg-white/20 text-white' : 'bg-gray-100 text-gray-500'
                     }`}>
                       {industryCounts[ind.id] || 0}
@@ -136,7 +136,7 @@ export default function PublicTemplatesLibrary() {
         </aside>
 
         {/* Right Grid: Templates */}
-        <section className="lg:col-span-9 space-y-5">
+        <section className="lg:col-span-9 min-w-0 space-y-5">
           <div className="flex items-center justify-between text-xs sm:text-sm text-gray-500">
             <span>
               Showing <strong className="text-[#1E3A5F]">{filteredTemplates.length}</strong> templates
@@ -167,7 +167,7 @@ export default function PublicTemplatesLibrary() {
               {filteredTemplates.map((tpl) => (
                 <div
                   key={tpl.name}
-                  className="bg-white rounded-2xl border border-gray-200 shadow-2xs hover:shadow-lg transition-all p-5 flex flex-col justify-between"
+                  className="bg-white rounded-2xl border border-gray-200 shadow-2xs hover:shadow-lg transition-all p-4 sm:p-5 flex flex-col justify-between min-w-0"
                 >
                   <div>
                     <div className="flex items-start justify-between gap-2 mb-2">
@@ -194,7 +194,7 @@ export default function PublicTemplatesLibrary() {
                         {tpl.header_content && (
                           <p className="font-extrabold text-[#1E3A5F]">{tpl.header_content}</p>
                         )}
-                        <p className="whitespace-pre-wrap leading-relaxed line-clamp-4">{tpl.body_text}</p>
+                        <p className="whitespace-pre-wrap break-words leading-relaxed line-clamp-4">{tpl.body_text}</p>
                         {tpl.footer_text && (
                           <p className="text-[10px] text-gray-400 italic">{tpl.footer_text}</p>
                         )}

@@ -145,13 +145,6 @@ export default function PublicNavbar({ activeRefCode = '' }) {
             Pricing
           </Link>
 
-          <Link
-            to="/faq"
-            className={`transition-colors ${pathname === '/faq' ? 'text-[#F97316] font-extrabold' : 'hover:text-[#F97316]'}`}
-          >
-            FAQ
-          </Link>
-
           <Link to="/#contact" className="hover:text-[#F97316] transition-colors">
             Contact
           </Link>
@@ -262,14 +255,6 @@ export default function PublicNavbar({ activeRefCode = '' }) {
             className={`block py-2 text-sm font-bold ${pathname === '/pricing' ? 'text-[#F97316]' : 'text-[#1E3A5F]'}`}
           >
             Pricing
-          </Link>
-
-          <Link
-            to="/faq"
-            onClick={() => setMobileOpen(false)}
-            className={`block py-2 text-sm font-bold ${pathname === '/faq' ? 'text-[#F97316]' : 'text-[#1E3A5F]'}`}
-          >
-            FAQ
           </Link>
 
           <Link

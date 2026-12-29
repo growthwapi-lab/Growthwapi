@@ -56,7 +56,7 @@
 - [x] WhatsApp Product Catalog & Native In-Chat WhatsApp Payments / UPI Links
 
 ### 5. Growth, Ads & Public Website Tools
-- [ ] Move **Setup Guide** (`/setup-guide`) & **Feature Tour** (`/features-tour`) from Dashboard sidebar to Public Website (`growthwapi.in`) to keep Dashboard clean *(Public pages `/setup-guide` & `/features-tour` added; dashboard sidebar removal pending user go-ahead)*
+- [x] Move **Setup Guide** (`/setup-guide`) & **Feature Tour** (`/features-tour`) from Dashboard sidebar to Public Website (`growthwapi.in`) to keep Dashboard clean
 - [x] Free WhatsApp Chat Widget & `wa.me` Link / QR Generator (lead magnet on website)
 - [x] Click-to-WhatsApp Ads (CTWA) tracking
 - [x] Official Green/Blue Tick guided verification tracker

@@ -286,7 +286,6 @@ export default function DashboardLayout() {
         { name: 'Contacts', path: '/dashboard/contacts', icon: Users },
         { name: 'Templates', path: '/dashboard/templates', icon: FileText },
         { name: 'Broadcast', path: '/dashboard/broadcast', icon: Send },
-        { name: 'Feature Tour', path: '/dashboard/overview', icon: BookOpen },
         { name: 'Settings', path: '/dashboard/settings', icon: Settings },
       ]
     : [
@@ -301,8 +300,6 @@ export default function DashboardLayout() {
         { name: 'Wallet', path: '/dashboard/wallet', icon: Wallet },
         { name: 'Developer Hub', path: '/dashboard/developer', icon: Code },
         { name: 'Affiliate Program', path: '/dashboard/affiliate', icon: Award, badge: 'EARN' },
-        { name: 'Setup Guide', path: '/dashboard/setup-guide', icon: Compass, badge: 'GUIDE' },
-        { name: 'Feature Tour', path: '/dashboard/overview', icon: BookOpen },
         { name: 'Settings', path: '/dashboard/settings', icon: Settings },
         ...(isAdmin ? [{ name: 'Admin Panel', path: '/dashboard/admin', icon: ShieldCheck, badge: 'SUPER' }] : []),
       ]

@@ -154,19 +154,17 @@ function HeroShowcase() {
   const current = tabContent[tab]
 
   return (
-    <div className="bg-white rounded-3xl shadow-2xl border border-gray-200/90 overflow-hidden w-full max-w-xl mx-auto">
+    <div className="bg-white rounded-3xl shadow-2xl border border-blue-200/70 overflow-hidden w-full max-w-xl mx-auto">
       {/* Real Growthwapi Dashboard Top Chrome */}
-      <div className="bg-[#0F2544] text-white px-4 py-2.5 flex items-center justify-between border-b border-white/10">
-        <div className="flex items-center gap-2">
-          <div className="flex items-center gap-1.5">
-            <span className="w-2.5 h-2.5 rounded-full bg-red-400" />
-            <span className="w-2.5 h-2.5 rounded-full bg-amber-400" />
-            <span className="w-2.5 h-2.5 rounded-full bg-emerald-400" />
+      <div className="bg-gradient-to-r from-[#0F2544] via-[#1E3A5F] to-[#2563EB] text-white px-4 py-2.5 flex items-center justify-between border-b border-white/10">
+        <div className="flex items-center gap-2.5">
+          <div className="bg-white rounded-lg px-2 py-1 shadow-xs flex items-center">
+            <img src="/logo.png.png" alt="Growthwapi" className="h-5 object-contain" />
           </div>
-          <span className="text-[11px] font-extrabold tracking-tight text-white/95 ml-1">Growthwapi Dashboard</span>
+          <span className="text-[11px] font-bold text-blue-100 hidden sm:inline">Workspace</span>
         </div>
         <div className="flex items-center gap-2">
-          <span className="text-[10px] font-bold text-emerald-300 bg-emerald-500/20 border border-emerald-400/30 px-2 py-0.5 rounded-full flex items-center gap-1">
+          <span className="text-[10px] font-bold text-emerald-300 bg-emerald-500/20 border border-emerald-400/30 px-2.5 py-0.5 rounded-full flex items-center gap-1">
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
             API Connected
           </span>
@@ -653,8 +651,8 @@ function Marquee() {
   const repeated = [...CLIENT_COMPANIES, ...CLIENT_COMPANIES, ...CLIENT_COMPANIES, ...CLIENT_COMPANIES]
   return (
     <div className="overflow-hidden relative group py-2">
-      <div className="absolute left-0 top-0 bottom-0 w-16 sm:w-24 bg-gradient-to-r from-[#13294B] to-transparent z-10 pointer-events-none" />
-      <div className="absolute right-0 top-0 bottom-0 w-16 sm:w-24 bg-gradient-to-l from-[#13294B] to-transparent z-10 pointer-events-none" />
+      <div className="absolute left-0 top-0 bottom-0 w-16 sm:w-24 bg-gradient-to-r from-[#F8FAFC] to-transparent z-10 pointer-events-none" />
+      <div className="absolute right-0 top-0 bottom-0 w-16 sm:w-24 bg-gradient-to-l from-[#F8FAFC] to-transparent z-10 pointer-events-none" />
 
       <div className="flex gap-5 animate-marquee group-hover:[animation-play-state:paused]" style={{ width: 'max-content' }}>
         {repeated.map((item, i) => (
@@ -718,6 +716,16 @@ export default function LandingPage() {
   const [openFaq, setOpenFaq] = useState(0)
   const [demoOpen, setDemoOpen] = useState(false)
   const [activeIndustry, setActiveIndustry] = useState(INDUSTRY_USE_CASES[0].id)
+  const [mobileFeatIdx, setMobileFeatIdx] = useState(0)
+  const [mobileFeatPaused, setMobileFeatPaused] = useState(false)
+
+  useEffect(() => {
+    if (mobileFeatPaused) return
+    const timer = setInterval(() => {
+      setMobileFeatIdx((prev) => (prev + 1) % 6)
+    }, 2000)
+    return () => clearInterval(timer)
+  }, [mobileFeatPaused])
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 30)
@@ -932,7 +940,52 @@ export default function LandingPage() {
               </p>
             </div>
 
-            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {/* Mobile Auto-Sliding Carousel (2s infinite) */}
+            <div
+              className="md:hidden space-y-4"
+              onTouchStart={() => setMobileFeatPaused(true)}
+              onTouchEnd={() => setMobileFeatPaused(false)}
+            >
+              <div className="overflow-hidden rounded-3xl">
+                <div
+                  className="flex transition-transform duration-500 ease-out"
+                  style={{ transform: `translateX(-${mobileFeatIdx * 100}%)` }}
+                >
+                  {features.map((f) => (
+                    <div key={f.title} className="w-full shrink-0 px-1">
+                      <div className={`border rounded-3xl p-6 shadow-sm ${f.cardCls}`}>
+                        <div className="flex items-center justify-between mb-4">
+                          <span className={`w-12 h-12 rounded-2xl flex items-center justify-center text-2xl ${f.iconCls}`}>
+                            {f.icon}
+                          </span>
+                          <span className={`text-[11px] font-extrabold px-3 py-1 rounded-full ${f.tagCls}`}>
+                            {f.tag}
+                          </span>
+                        </div>
+                        <h3 className={`text-lg font-extrabold mb-2 ${f.isDark ? 'text-white' : 'text-[#1E3A5F]'}`}>{f.title}</h3>
+                        <p className={`text-sm leading-relaxed ${f.isDark ? 'text-blue-100/90' : 'text-gray-600'}`}>{f.desc}</p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+              <div className="flex items-center justify-center gap-1.5">
+                {features.map((f, idx) => (
+                  <button
+                    key={f.title}
+                    type="button"
+                    onClick={() => setMobileFeatIdx(idx)}
+                    className={`h-2 rounded-full transition-all ${
+                      mobileFeatIdx === idx ? 'w-6 bg-[#F97316]' : 'w-2 bg-gray-300'
+                    }`}
+                    aria-label={`Slide ${idx + 1}`}
+                  />
+                ))}
+              </div>
+            </div>
+
+            {/* Desktop Grid */}
+            <div className="hidden md:grid md:grid-cols-2 lg:grid-cols-3 gap-6">
               {features.map((f, i) => (
                 <div
                   key={f.title}
@@ -1073,32 +1126,38 @@ export default function LandingPage() {
               <p className="text-gray-500 text-base sm:text-lg">No developers required. Connect and start messaging today.</p>
             </div>
 
-            <div className="grid md:grid-cols-3 gap-6">
+            <div className="flex overflow-x-auto snap-x snap-mandatory gap-4 pb-3 md:pb-0 md:grid md:grid-cols-3 md:gap-6 no-scrollbar">
               {[
                 {
                   n: '01',
+                  badgeCls: 'bg-[#2563EB] shadow-blue-200',
+                  borderCls: 'border-blue-100 bg-gradient-to-b from-blue-50/60 to-white',
                   title: 'Connect via Meta Signup',
                   desc: 'Sign up free and link your WhatsApp Business number in 2 minutes using Meta\'s official Embedded Signup.'
                 },
                 {
                   n: '02',
+                  badgeCls: 'bg-[#F97316] shadow-orange-200',
+                  borderCls: 'border-orange-100 bg-gradient-to-b from-orange-50/60 to-white',
                   title: 'Pick Templates & AI Bot',
                   desc: 'Choose ready-made templates in 1 click, upload your contacts via Excel/CSV, and train your AI assistant.'
                 },
                 {
                   n: '03',
+                  badgeCls: 'bg-[#F59E0B] shadow-amber-200',
+                  borderCls: 'border-amber-100 bg-gradient-to-b from-amber-50/60 to-white',
                   title: 'Broadcast & Track ROI',
                   desc: 'Launch high-converting campaigns, reply from your shared team inbox, and track read rates in real time.'
                 },
               ].map((step, i) => (
                 <div
                   key={step.n}
-                  className={`bg-slate-50 border border-gray-200 rounded-2xl p-7 text-center transition-all duration-500 ${
+                  className={`min-w-[80%] sm:min-w-[65%] md:min-w-0 snap-start border rounded-2xl p-7 text-center transition-all duration-500 ${step.borderCls} ${
                     howInView ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-6'
                   }`}
                   style={{ transitionDelay: `${i * 120}ms` }}
                 >
-                  <div className="w-14 h-14 rounded-2xl bg-[#F97316] text-white font-black text-lg flex items-center justify-center mx-auto mb-5 shadow-lg shadow-orange-200">
+                  <div className={`w-14 h-14 rounded-2xl text-white font-black text-lg flex items-center justify-center mx-auto mb-5 shadow-lg ${step.badgeCls}`}>
                     {step.n}
                   </div>
                   <h3 className="text-lg font-extrabold text-[#1E3A5F] mb-2">{step.title}</h3>
@@ -1106,6 +1165,9 @@ export default function LandingPage() {
                 </div>
               ))}
             </div>
+            <p className="md:hidden text-center text-[11px] font-bold text-[#F97316] mt-2">
+              ← Swipe sideways to see all 3 steps →
+            </p>
           </div>
         </section>
 
@@ -1120,10 +1182,10 @@ export default function LandingPage() {
               <p className="text-gray-500 text-base sm:text-lg">Start with a 7-day free trial. Upgrade whenever you are ready.</p>
             </div>
 
-            <div className="grid md:grid-cols-3 gap-7 items-center">
+            <div className="flex overflow-x-auto snap-x snap-mandatory gap-4 pt-5 pb-4 md:pt-0 md:pb-0 md:grid md:grid-cols-3 md:gap-7 md:items-center">
               {/* Starter */}
-              <div className={`bg-white rounded-3xl p-8 border border-gray-200 shadow-sm hover:shadow-xl transition-all duration-300 ${pricInView ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-6'}`}>
-                <div className="w-11 h-11 rounded-2xl bg-blue-50 text-[#1E3A5F] border border-blue-100 flex items-center justify-center mb-3">
+              <div className={`min-w-[84%] sm:min-w-[68%] md:min-w-0 snap-start bg-white rounded-3xl p-7 sm:p-8 border border-blue-200/80 shadow-sm hover:shadow-xl transition-all duration-300 ${pricInView ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-6'}`}>
+                <div className="w-11 h-11 rounded-2xl bg-blue-50 text-[#2563EB] border border-blue-100 flex items-center justify-center mb-3">
                   <Zap size={22} />
                 </div>
                 <h3 className="text-xl font-extrabold text-[#1E3A5F] mb-1">Starter</h3>
@@ -1148,7 +1210,7 @@ export default function LandingPage() {
               </div>
 
               {/* Growth */}
-              <div className={`relative rounded-3xl p-8 border-2 border-[#F97316] shadow-2xl shadow-orange-100 md:scale-105 bg-white transition-all duration-300 ${pricInView ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-6'}`}>
+              <div className={`min-w-[84%] sm:min-w-[68%] md:min-w-0 snap-start relative rounded-3xl p-7 sm:p-8 border-2 border-[#F97316] shadow-2xl shadow-orange-100 md:scale-105 bg-white transition-all duration-300 ${pricInView ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-6'}`}>
                 <div className="absolute -top-4 left-1/2 -translate-x-1/2">
                   <span className="shimmer-badge text-white text-xs font-black px-5 py-1.5 rounded-full tracking-widest uppercase shadow-lg">
                     Most Popular
@@ -1179,8 +1241,8 @@ export default function LandingPage() {
               </div>
 
               {/* Pro */}
-              <div className={`bg-white rounded-3xl p-8 border border-gray-200 shadow-sm hover:shadow-xl transition-all duration-300 ${pricInView ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-6'}`}>
-                <div className="w-11 h-11 rounded-2xl bg-purple-50 text-purple-600 border border-purple-100 flex items-center justify-center mb-3">
+              <div className={`min-w-[84%] sm:min-w-[68%] md:min-w-0 snap-start bg-white rounded-3xl p-7 sm:p-8 border border-amber-200/90 shadow-sm hover:shadow-xl transition-all duration-300 ${pricInView ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-6'}`}>
+                <div className="w-11 h-11 rounded-2xl bg-amber-50 text-[#F59E0B] border border-amber-200 flex items-center justify-center mb-3">
                   <Crown size={22} />
                 </div>
                 <h3 className="text-xl font-extrabold text-[#1E3A5F] mb-1">Pro</h3>
@@ -1204,6 +1266,9 @@ export default function LandingPage() {
                 </RippleButton>
               </div>
             </div>
+            <p className="md:hidden text-center text-[11px] font-bold text-[#F97316] mt-1">
+              ← Swipe to compare Starter, Growth &amp; Pro →
+            </p>
 
             <div className="text-center mt-8 text-gray-500 text-sm space-y-1">
               <p>✓ All plans include a 7-day free trial. No credit card required to start.</p>
@@ -1216,26 +1281,30 @@ export default function LandingPage() {
         </section>
 
         {/* ── MARQUEE ── */}
-        <section className="py-16 bg-gradient-to-b from-[#0F2544] via-[#162F54] to-[#1E3A5F] overflow-hidden border-t border-white/10">
+        <section className="py-16 bg-gradient-to-b from-[#F8FAFC] via-orange-50/30 to-[#F8FAFC] overflow-hidden border-t border-orange-100/80">
           <div className="max-w-7xl mx-auto px-6 mb-8 text-center">
-            <span className="text-amber-300 font-bold text-xs uppercase tracking-widest bg-white/10 px-3.5 py-1.5 rounded-full border border-white/20 inline-block mb-3">
+            <span className="text-[#F97316] font-bold text-xs uppercase tracking-widest bg-orange-50 px-3.5 py-1.5 rounded-full border border-orange-200 inline-block mb-3">
               ✦ Verified Clients &amp; Partners
             </span>
-            <h2 className="text-2xl sm:text-3xl font-black text-white">Trusted by businesses across India</h2>
-            <p className="text-blue-200 text-sm mt-2">Click any brand logo to visit their official website</p>
+            <h2 className="text-2xl sm:text-3xl font-black text-[#1E3A5F]">
+              Trusted by businesses <span className="text-[#2563EB]">across India</span>
+            </h2>
+            <p className="text-gray-500 text-sm mt-2">Click any brand logo to visit their official website</p>
           </div>
           <Marquee />
         </section>
 
         {/* ── TESTIMONIALS ── */}
-        <section className="py-20 bg-gradient-to-b from-[#1E3A5F] to-slate-900 border-t border-white/10">
+        <section className="py-20 bg-gradient-to-b from-blue-50/40 via-white to-orange-50/30 border-t border-blue-100/70">
           <div className="max-w-4xl mx-auto px-6">
             <div className="text-center mb-12">
-              <span className="text-xs font-black uppercase tracking-widest text-orange-300 bg-white/10 px-3.5 py-1.5 rounded-full border border-white/15 inline-block mb-3">
+              <span className="text-xs font-black uppercase tracking-widest text-[#2563EB] bg-blue-50 px-3.5 py-1.5 rounded-full border border-blue-200 inline-block mb-3">
                 Client Stories
               </span>
-              <h2 className="text-3xl sm:text-4xl font-black text-white mb-3">What our clients say</h2>
-              <p className="text-blue-200 text-base sm:text-lg">Real results from real Indian businesses.</p>
+              <h2 className="text-3xl sm:text-4xl font-black text-[#1E3A5F] mb-3">
+                What our <span className="text-[#F97316]">clients say</span>
+              </h2>
+              <p className="text-gray-500 text-base sm:text-lg">Real results from real Indian businesses.</p>
             </div>
             <TestimonialSlider />
           </div>

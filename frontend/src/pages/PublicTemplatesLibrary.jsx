@@ -176,10 +176,12 @@ export default function PublicTemplatesLibrary() {
                     {/* Highlighted Top Title Strip */}
                     <div className={`px-4 py-3 border-b flex items-center justify-between gap-2 ${
                       tpl.category === 'MARKETING'
-                        ? 'bg-gradient-to-r from-orange-50 to-amber-50/70 border-orange-100'
-                        : 'bg-gradient-to-r from-blue-50 to-indigo-50/70 border-blue-100'
+                        ? 'bg-gradient-to-r from-[#F97316]/15 via-amber-50 to-orange-50 border-orange-200'
+                        : 'bg-gradient-to-r from-[#2563EB]/15 via-blue-50 to-indigo-50 border-blue-200'
                     }`}>
-                      <h3 className="font-black text-[#1E3A5F] text-sm sm:text-base leading-snug truncate">
+                      <h3 className={`font-black text-sm sm:text-base leading-snug truncate ${
+                        tpl.category === 'MARKETING' ? 'text-[#C2410C]' : 'text-[#1D4ED8]'
+                      }`}>
                         {tpl.title}
                       </h3>
                       <span className={`text-[10px] font-black uppercase px-2.5 py-0.5 rounded-full shrink-0 ${

@@ -102,65 +102,42 @@ function WordCycle() {
 
 // ─── INTERACTIVE HERO SHOWCASE ───
 function HeroShowcase() {
-  const [tab, setTab] = useState('broadcast') // 'broadcast' | 'ai' | 'inbox'
+  const [tab, setTab] = useState('broadcast') // 'broadcast' | 'ai' | 'team'
+  const [typedUrl, setTypedUrl] = useState('https://sharmastore.in')
+  const [sendingPulse, setSendingPulse] = useState(false)
 
-  const tabContent = {
-    broadcast: {
-      title: 'Diwali Mega Sale Campaign',
-      badge: '98.4% Delivered',
-      badgeCls: 'bg-emerald-100 text-emerald-700',
-      bubbleHeader: 'Exclusive Festive Offer',
-      bubbleText: 'Hi Rahul! Enjoy flat 30% OFF on your next order with code FESTIVE30. Valid till tonight!',
-      footer: 'Reply STOP to opt out',
-      buttons: ['Shop Now ↗', 'View Catalog'],
-      stats: [
-        { label: 'Sent', val: '2,450' },
-        { label: 'Read', val: '2,180 (89%)' },
-        { label: 'Replies', val: '312' },
-      ],
-    },
-    ai: {
-      title: '24/7 AI Smart Agent',
-      badge: 'Auto-Replying',
-      badgeCls: 'bg-orange-100 text-orange-700',
-      customerMsg: 'Hi, what is the price of Growth plan and does it include AI bot?',
-      bubbleHeader: 'Growthwapi AI Assistant',
-      bubbleText: 'The Growth Plan is ₹2,999/mo and includes 5 team seats, bulk broadcasts, and 500 AI replies/month! Want to start a 7-day free trial?',
-      footer: 'Answered in 1.2s from your website',
-      buttons: ['Start Free Trial', 'Talk to Human'],
-      stats: [
-        { label: 'AI Resolved', val: '78%' },
-        { label: 'Avg Speed', val: '1.4 sec' },
-        { label: 'Leads Saved', val: '146' },
-      ],
-    },
-    inbox: {
-      title: 'Shared Multi-Agent Inbox',
-      badge: '5 Agents Online',
-      badgeCls: 'bg-blue-100 text-blue-700',
-      customerMsg: 'Order #GW-4092 payment done! Please share invoice PDF.',
-      bubbleHeader: 'Agent: Priya Sharma',
-      bubbleText: 'Thank you Amit! Your payment is verified. Attaching your GST invoice PDF right here.',
-      footer: 'Double Blue Tick • Read just now',
-      buttons: ['📄 Invoice_4092.pdf'],
-      stats: [
-        { label: 'Open Chats', val: '34' },
-        { label: 'Resolved', val: '418' },
-        { label: 'Team Seats', val: '5 Active' },
-      ],
-    },
-  }
+  useEffect(() => {
+    const urls = ['https://sharmastore.in', 'https://sharmastore.in/pricing', 'https://sharmastore.in/faq']
+    let i = 0
+    const timer = setInterval(() => {
+      i = (i + 1) % urls.length
+      setTypedUrl(urls[i])
+      setSendingPulse((p) => !p)
+    }, 2200)
+    return () => clearInterval(timer)
+  }, [])
 
-  const current = tabContent[tab]
+  const sidebarItems = [
+    { id: 'dashboard', label: 'Dashboard', icon: '📊', clickable: false },
+    { id: 'inbox', label: 'Inbox', icon: '💬', clickable: false },
+    { id: 'ai', label: 'AI Agent', icon: '🤖', clickable: true },
+    { id: 'contacts', label: 'Contacts', icon: '👥', clickable: false },
+    { id: 'templates', label: 'Templates', icon: '📋', clickable: false },
+    { id: 'broadcast', label: 'Broadcast', icon: '📢', clickable: true },
+    { id: 'team', label: 'Team Members', icon: '👤', badge: '5 SLOTS', clickable: true },
+  ]
 
   return (
-    <div className="bg-white rounded-3xl shadow-2xl border border-blue-200/70 overflow-hidden w-full max-w-xl mx-auto">
+    <div className="bg-white rounded-3xl shadow-2xl border border-blue-200/80 overflow-hidden w-full max-w-2xl mx-auto">
       {/* Real Growthwapi Dashboard Top Chrome */}
       <div className="bg-gradient-to-r from-[#0F2544] via-[#1E3A5F] to-[#2563EB] text-white px-4 py-2.5 flex items-center justify-between border-b border-white/10">
         <div className="flex items-center gap-2.5">
           <img src="/logo-white.jpg" alt="Growthwapi" className="h-6 sm:h-7 object-contain mix-blend-screen" />
         </div>
         <div className="flex items-center gap-2">
+          <span className="text-[10px] font-bold text-amber-200 bg-white/10 border border-white/20 px-2 py-0.5 rounded-full hidden sm:inline">
+            Growth Plan
+          </span>
           <span className="text-[10px] font-bold text-emerald-300 bg-emerald-500/20 border border-emerald-400/30 px-2.5 py-0.5 rounded-full flex items-center gap-1">
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
             API Connected
@@ -168,57 +145,62 @@ function HeroShowcase() {
         </div>
       </div>
 
-      {/* Dashboard Body: Mini Sidebar + Interactive Workspace */}
+      {/* Dashboard Body: Real White Sidebar + Interactive Workspace */}
       <div className="grid grid-cols-1 sm:grid-cols-12">
-        {/* Mini Sidebar (Desktop/Tablet) */}
-        <div className="hidden sm:flex sm:col-span-4 bg-slate-50 border-r border-gray-200 p-3 flex-col justify-between">
-          <div className="space-y-1">
-            <div className="px-2.5 py-1.5 mb-2 rounded-lg bg-orange-50 border border-orange-200/80 flex items-center justify-between">
-              <span className="text-[10px] font-black text-[#F97316]">PRO WORKSPACE</span>
-              <span className="text-[9px] font-bold text-emerald-700">LIVE</span>
-            </div>
-            {[
-              { id: 'broadcast', label: 'Broadcasts', icon: '📢' },
-              { id: 'ai', label: 'AI & Keyword Bot', icon: '🤖' },
-              { id: 'inbox', label: 'Team Inbox', icon: '💬' },
-            ].map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => setTab(item.id)}
-                className={`w-full flex items-center gap-2 px-2.5 py-2 rounded-xl text-xs font-bold transition-all text-left ${
-                  tab === item.id
-                    ? 'bg-[#F97316] text-white shadow-sm'
-                    : 'text-[#1E3A5F] hover:bg-gray-200/70'
-                }`}
-              >
-                <span>{item.icon}</span>
-                <span className="truncate">{item.label}</span>
-              </button>
-            ))}
-            <div className="pt-2 mt-2 border-t border-gray-200/80 space-y-1 text-[11px] text-gray-500 font-semibold px-2.5">
-              <div className="py-1 flex items-center justify-between">
-                <span>📋 Templates</span>
-                <span className="text-[9px] bg-emerald-100 text-emerald-700 px-1.5 py-0.5 rounded-full font-bold">50+</span>
-              </div>
-              <div className="py-1 flex items-center justify-between">
-                <span>👥 Contacts CRM</span>
-                <span className="text-[9px] bg-blue-100 text-blue-700 px-1.5 py-0.5 rounded-full font-bold">2.4k</span>
-              </div>
-            </div>
+        {/* Left Sidebar (Matches real Growthwapi Dashboard) */}
+        <div className="hidden sm:flex sm:col-span-4 bg-white border-r border-gray-200 p-2.5 flex-col justify-between">
+          <div className="space-y-0.5">
+            {sidebarItems.map((item) => {
+              const active = tab === item.id
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => item.clickable && setTab(item.id)}
+                  className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-xl text-[11px] font-bold transition-all text-left ${
+                    active
+                      ? 'bg-[#F97316] text-white shadow-sm'
+                      : item.clickable
+                      ? 'text-[#1E3A5F] hover:bg-orange-50 cursor-pointer'
+                      : 'text-gray-500 cursor-default'
+                  }`}
+                >
+                  <span className="flex items-center gap-2 truncate">
+                    <span>{item.icon}</span>
+                    <span className="truncate">{item.label}</span>
+                  </span>
+                  {item.badge && (
+                    <span className={`text-[8px] font-black px-1.5 py-0.5 rounded-full shrink-0 ${
+                      active ? 'bg-white/25 text-white' : 'bg-amber-100 text-amber-800'
+                    }`}>
+                      {item.badge}
+                    </span>
+                  )}
+                </button>
+              )
+            })}
           </div>
-          <div className="mt-4 p-2.5 rounded-xl bg-white border border-gray-200 text-[10px]">
-            <div className="font-bold text-[#1E3A5F]">Meta Quality Rating</div>
-            <div className="text-emerald-600 font-black mt-0.5">● HIGH (Green)</div>
+
+          {/* Normal Client Profile Footer (No Super Admin / Lifetime labels) */}
+          <div className="mt-3 pt-2.5 border-t border-gray-100 flex items-center gap-2 px-1.5">
+            <div className="w-7 h-7 rounded-full bg-[#F97316] text-white font-black text-xs flex items-center justify-center shrink-0">
+              R
+            </div>
+            <div className="min-w-0">
+              <div className="text-[10px] font-bold text-[#1E3A5F] truncate">rahul@sharmastore.in</div>
+              <span className="inline-block text-[8px] font-extrabold bg-blue-50 text-[#2563EB] border border-blue-200 px-1.5 py-0.2 rounded-full">
+                GROWTH PLAN
+              </span>
+            </div>
           </div>
         </div>
 
         {/* Mobile Mode Switcher */}
-        <div className="sm:hidden px-3 pt-3 pb-2 bg-slate-50 border-b border-gray-100 flex gap-1.5">
+        <div className="sm:hidden px-3 pt-2.5 pb-2 bg-slate-50 border-b border-gray-100 flex gap-1.5">
           {[
             { id: 'broadcast', label: '📢 Broadcast' },
             { id: 'ai', label: '🤖 AI Agent' },
-            { id: 'inbox', label: '💬 Inbox' },
+            { id: 'team', label: '👥 Team (5)' },
           ].map((t) => (
             <button
               key={t.id}
@@ -235,47 +217,155 @@ function HeroShowcase() {
           ))}
         </div>
 
-        {/* Right Interactive Canvas */}
-        <div className="sm:col-span-8 p-4 space-y-3.5 bg-white">
-          <div className="flex items-center justify-between gap-2">
-            <span className="font-extrabold text-xs sm:text-sm text-[#1E3A5F] truncate">{current.title}</span>
-            <span className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full shrink-0 ${current.badgeCls}`}>
-              {current.badge}
-            </span>
-          </div>
-
-          {/* WhatsApp Chat Canvas */}
-          <div className="bg-[#ECE5DD] rounded-2xl p-3 space-y-2 border border-black/5">
-            {current.customerMsg && (
-              <div className="bg-white rounded-xl rounded-tl-none px-3 py-2 text-[11px] text-gray-800 shadow-xs max-w-[88%]">
-                <p>{current.customerMsg}</p>
-                <span className="block text-[9px] text-gray-400 text-right mt-0.5">10:41 AM</span>
+        {/* Right Interactive Workspace Canvas */}
+        <div className="sm:col-span-8 p-3.5 sm:p-4 bg-[#F8FAFC] space-y-3 min-h-[300px]">
+          {tab === 'broadcast' && (
+            <>
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <div className="text-xs sm:text-sm font-black text-[#1E3A5F]">Broadcast</div>
+                  <div className="text-[10px] text-gray-500">Official approved template campaign</div>
+                </div>
+                <span className="text-[9px] font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full">
+                  ⚡ Personalization ON
+                </span>
               </div>
-            )}
 
-            <div className="bg-[#d9fdd3] rounded-xl rounded-tr-none p-3 text-[11px] text-gray-900 shadow-xs max-w-[92%] ml-auto space-y-1.5 border border-emerald-200/70">
-              <p className="font-extrabold text-[#1E3A5F]">{current.bubbleHeader}</p>
-              <p className="leading-relaxed text-gray-800">{current.bubbleText}</p>
-              <p className="text-[10px] text-gray-500 italic">{current.footer}</p>
-              <div className="pt-1.5 border-t border-emerald-200/80 flex flex-wrap gap-1.5">
-                {current.buttons.map((b) => (
-                  <span key={b} className="bg-white/90 text-[#1E3A5F] font-bold text-[10px] px-2.5 py-1 rounded-lg border border-emerald-200">
-                    {b}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                {/* Compose Box */}
+                <div className="bg-white rounded-2xl border border-gray-200 p-3 space-y-2 shadow-2xs">
+                  <div className="text-[10px] font-extrabold text-[#1E3A5F]">Compose Template</div>
+                  <div className="bg-slate-50 border border-gray-200 rounded-lg px-2 py-1.5 text-[10px] font-mono text-gray-700 truncate">
+                    gw_ecom_order_confirmed
+                  </div>
+                  <div className="bg-orange-50/70 border border-orange-200 rounded-lg p-2 space-y-1">
+                    <div className="flex items-center justify-between text-[9px] font-bold">
+                      <span className="text-gray-700">Variable &#123;&#123;1&#125;&#125;</span>
+                      <span className="bg-[#F97316] text-white px-1.5 py-0.5 rounded text-[8px]">Contact Name</span>
+                    </div>
+                    <div className="text-[10px] font-semibold text-emerald-700">
+                      Auto: Rahul, Priya, Aman...
+                    </div>
+                  </div>
+                  <div
+                    className={`w-full py-2 rounded-xl text-center text-[10px] font-extrabold text-white transition-all shadow-sm ${
+                      sendingPulse ? 'bg-emerald-600 scale-[1.01]' : 'bg-[#F97316]'
+                    }`}
+                  >
+                    {sendingPulse ? '✓ Sending 1,240 Messages...' : 'Send Broadcast Now →'}
+                  </div>
+                </div>
+
+                {/* WhatsApp Live Preview */}
+                <div className="bg-[#ECE5DD] rounded-2xl p-2.5 border border-black/5 flex flex-col justify-between">
+                  <div className="text-[9px] font-bold text-gray-600 mb-1.5 flex items-center justify-between">
+                    <span>WhatsApp Preview</span>
+                    <span className="text-emerald-700">✓✓ Read</span>
+                  </div>
+                  <div className="bg-white rounded-xl rounded-tl-none p-2.5 text-[10px] text-gray-800 shadow-xs space-y-1">
+                    <div className="font-black text-[#1E3A5F]">Order Confirmed</div>
+                    <p className="leading-relaxed">
+                      Hi <span className="bg-orange-100 text-[#C2410C] font-bold px-1 rounded">Rahul</span>, your order #ORD-8821 of ₹1,499 has been confirmed!
+                    </p>
+                    <div className="pt-1.5 border-t border-gray-100 text-center font-bold text-[#2563EB]">
+                      Track Order ↗
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </>
+          )}
+
+          {tab === 'ai' && (
+            <>
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <div className="text-xs sm:text-sm font-black text-[#1E3A5F]">🤖 AI Agent Assistant</div>
+                  <div className="text-[10px] text-gray-500">Train on your Website or Custom Q&amp;A</div>
+                </div>
+                <span className="text-[9px] font-bold text-indigo-700 bg-indigo-100 px-2 py-0.5 rounded-full">
+                  500 AI Replies/mo
+                </span>
+              </div>
+
+              <div className="bg-white rounded-2xl border border-gray-200 p-3 space-y-2.5 shadow-2xs">
+                <div className="grid grid-cols-2 gap-2">
+                  <div className="p-2 rounded-xl border-2 border-[#F97316] bg-orange-50/50">
+                    <div className="text-[10px] font-black text-[#1E3A5F]">🌐 Website Crawler</div>
+                    <div className="text-[9px] text-gray-500">Auto-scans 20 pages</div>
+                  </div>
+                  <div className="p-2 rounded-xl border border-gray-200 bg-gray-50">
+                    <div className="text-[10px] font-bold text-gray-700">📖 Custom Text / Q&amp;A</div>
+                    <div className="text-[9px] text-gray-500">Paste FAQs &amp; policies</div>
+                  </div>
+                </div>
+
+                <div className="space-y-1">
+                  <div className="text-[9px] font-bold text-gray-600">Website URL *</div>
+                  <div className="px-2.5 py-1.5 border border-blue-200 bg-blue-50/30 rounded-lg text-[10px] font-mono text-[#1E3A5F] flex items-center justify-between">
+                    <span className="truncate">{typedUrl}</span>
+                    <span className="w-1.5 h-3.5 bg-[#F97316] animate-pulse shrink-0 ml-1" />
+                  </div>
+                </div>
+
+                <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-2 text-[10px] text-emerald-900 flex items-center justify-between">
+                  <span>🤖 Auto-replying 24/7 + Keyword Menu Bot active</span>
+                  <span className="font-black text-emerald-700">LIVE</span>
+                </div>
+              </div>
+            </>
+          )}
+
+          {tab === 'team' && (
+            <>
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <div className="text-xs sm:text-sm font-black text-[#1E3A5F]">👥 Team Members</div>
+                  <div className="text-[10px] text-gray-500">Multi-Agent Shared Inbox Access</div>
+                </div>
+                <span className="text-[9px] font-extrabold text-white bg-[#F97316] px-2.5 py-1 rounded-lg">
+                  + Add Member
+                </span>
+              </div>
+
+              <div className="bg-white rounded-2xl border border-gray-200 p-3 space-y-2.5 shadow-2xs">
+                <div className="flex items-center justify-between border-b border-gray-100 pb-2">
+                  <div>
+                    <div className="text-[9px] font-bold text-gray-400 uppercase">Workspace Quota • Growth Plan</div>
+                    <div className="text-base font-black text-[#1E3A5F]">
+                      3 / 5 <span className="text-[10px] font-semibold text-gray-500">Team Slots Used</span>
+                    </div>
+                  </div>
+                  <span className="text-[9px] font-bold bg-blue-50 text-[#2563EB] border border-blue-200 px-2 py-0.5 rounded-full">
+                    2 Slots Free
                   </span>
-                ))}
-              </div>
-            </div>
-          </div>
+                </div>
 
-          {/* Mini KPI Strip */}
-          <div className="grid grid-cols-3 gap-2">
-            {current.stats.map((s) => (
-              <div key={s.label} className="bg-slate-50 border border-gray-200/70 rounded-xl p-2 text-center">
-                <div className="text-xs font-black text-[#1E3A5F]">{s.val}</div>
-                <div className="text-[10px] text-gray-500 font-semibold">{s.label}</div>
+                <div className="space-y-1.5">
+                  {[
+                    { init: 'R', name: 'Rahul Sharma', role: 'Owner', email: 'rahul@sharmastore.in', cls: 'bg-[#F97316]' },
+                    { init: 'P', name: 'Priya Verma', role: 'Sales Agent', email: 'priya@sharmastore.in', cls: 'bg-[#2563EB]' },
+                    { init: 'A', name: 'Aman Gupta', role: 'Support Agent', email: 'aman@sharmastore.in', cls: 'bg-emerald-600' },
+                  ].map((m) => (
+                    <div key={m.email} className="flex items-center justify-between p-1.5 rounded-xl bg-slate-50 border border-gray-100">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span className={`w-6 h-6 rounded-full text-white text-[10px] font-black flex items-center justify-center shrink-0 ${m.cls}`}>
+                          {m.init}
+                        </span>
+                        <div className="min-w-0">
+                          <div className="text-[10px] font-bold text-[#1E3A5F] truncate">{m.name}</div>
+                          <div className="text-[9px] text-gray-400 truncate">{m.email}</div>
+                        </div>
+                      </div>
+                      <span className="text-[9px] font-bold text-gray-600 bg-white border border-gray-200 px-2 py-0.5 rounded-full shrink-0">
+                        {m.role}
+                      </span>
+                    </div>
+                  ))}
+                </div>
               </div>
-            ))}
-          </div>
+            </>
+          )}
         </div>
       </div>
     </div>

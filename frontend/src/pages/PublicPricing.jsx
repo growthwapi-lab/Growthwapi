@@ -91,8 +91,8 @@ export default function PublicPricing() {
               }`}
             >
               {plan.popular && (
-                <div className="absolute -top-4 left-1/2 -translate-x-1/2">
-                  <span className="bg-[#F97316] text-white text-xs font-black px-5 py-1.5 rounded-full tracking-widest uppercase shadow-md">
+                <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 z-10">
+                  <span className="bg-[#F97316] text-white text-[11px] font-black px-4 py-1 rounded-full tracking-wider uppercase shadow-md whitespace-nowrap inline-block">
                     Most Popular
                   </span>
                 </div>

@@ -158,10 +158,7 @@ function HeroShowcase() {
       {/* Real Growthwapi Dashboard Top Chrome */}
       <div className="bg-gradient-to-r from-[#0F2544] via-[#1E3A5F] to-[#2563EB] text-white px-4 py-2.5 flex items-center justify-between border-b border-white/10">
         <div className="flex items-center gap-2.5">
-          <div className="bg-white rounded-lg px-2 py-1 shadow-xs flex items-center">
-            <img src="/logo.png.png" alt="Growthwapi" className="h-5 object-contain" />
-          </div>
-          <span className="text-[11px] font-bold text-blue-100 hidden sm:inline">Workspace</span>
+          <img src="/logo-white.jpg" alt="Growthwapi" className="h-6 sm:h-7 object-contain mix-blend-screen" />
         </div>
         <div className="flex items-center gap-2">
           <span className="text-[10px] font-bold text-emerald-300 bg-emerald-500/20 border border-emerald-400/30 px-2.5 py-0.5 rounded-full flex items-center gap-1">
@@ -926,7 +923,7 @@ export default function LandingPage() {
         </section>
 
         {/* ── CORE FEATURES GRID ── */}
-        <section id="features" className="py-20 sm:py-24 bg-white" ref={featRef}>
+        <section id="features" className="py-20 sm:py-24 bg-gradient-to-b from-[#EEF4FF] via-[#F5F8FF] to-[#FFF7ED]/70" ref={featRef}>
           <div className="max-w-7xl mx-auto px-5 sm:px-6">
             <div className="text-center max-w-2xl mx-auto mb-14">
               <span className="text-xs font-black uppercase tracking-widest text-[#F97316] bg-orange-50 px-3.5 py-1.5 rounded-full border border-orange-200 inline-block mb-3">
@@ -1011,7 +1008,7 @@ export default function LandingPage() {
         </section>
 
         {/* ── INDUSTRY USE CASES ── */}
-        <section id="industries" className="py-20 sm:py-24 bg-slate-50 border-y border-gray-100">
+        <section id="industries" className="py-20 sm:py-24 bg-gradient-to-b from-[#FFF7ED] via-[#FFFBF5] to-[#EFF6FF] border-y border-orange-100/80">
           <div className="max-w-6xl mx-auto px-5 sm:px-6">
             <div className="text-center max-w-2xl mx-auto mb-10">
               <span className="text-xs font-black uppercase tracking-widest text-[#F97316] bg-white px-3.5 py-1.5 rounded-full border border-orange-200 inline-block mb-3">
@@ -1116,7 +1113,7 @@ export default function LandingPage() {
         </section>
 
         {/* ── HOW IT WORKS ── */}
-        <section className="py-20 sm:py-24 bg-white" ref={howRef}>
+        <section className="py-20 sm:py-24 bg-gradient-to-b from-[#EFF6FF] via-[#F8FAFC] to-[#EEF4FF]" ref={howRef}>
           <div className="max-w-5xl mx-auto px-5 sm:px-6">
             <div className="text-center mb-14">
               <span className="text-xs font-black uppercase tracking-widest text-[#F97316] bg-orange-50 px-3.5 py-1.5 rounded-full border border-orange-200 inline-block mb-3">
@@ -1172,9 +1169,9 @@ export default function LandingPage() {
         </section>
 
         {/* ── PRICING ── */}
-        <section id="pricing" className="py-20 sm:py-24 bg-slate-50 border-t border-gray-100" ref={pricRef}>
+        <section id="pricing" className="py-20 sm:py-24 bg-gradient-to-b from-[#EEF4FF] via-[#F8FAFC] to-[#FFF7ED]/70 border-t border-blue-100" ref={pricRef}>
           <div className="max-w-6xl mx-auto px-5 sm:px-6">
-            <div className="text-center mb-14">
+            <div className="text-center mb-10 sm:mb-14">
               <span className="text-xs font-black uppercase tracking-widest text-[#F97316] bg-white px-3.5 py-1.5 rounded-full border border-orange-200 inline-block mb-3">
                 Transparent Pricing
               </span>
@@ -1182,7 +1179,7 @@ export default function LandingPage() {
               <p className="text-gray-500 text-base sm:text-lg">Start with a 7-day free trial. Upgrade whenever you are ready.</p>
             </div>
 
-            <div className="flex overflow-x-auto snap-x snap-mandatory gap-4 pt-5 pb-4 md:pt-0 md:pb-0 md:grid md:grid-cols-3 md:gap-7 md:items-center">
+            <div className="flex overflow-x-auto md:overflow-visible snap-x snap-mandatory gap-4 pt-6 pb-4 md:py-4 md:grid md:grid-cols-3 md:gap-7 md:items-center">
               {/* Starter */}
               <div className={`min-w-[84%] sm:min-w-[68%] md:min-w-0 snap-start bg-white rounded-3xl p-7 sm:p-8 border border-blue-200/80 shadow-sm hover:shadow-xl transition-all duration-300 ${pricInView ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-6'}`}>
                 <div className="w-11 h-11 rounded-2xl bg-blue-50 text-[#2563EB] border border-blue-100 flex items-center justify-center mb-3">
@@ -1211,8 +1208,8 @@ export default function LandingPage() {
 
               {/* Growth */}
               <div className={`min-w-[84%] sm:min-w-[68%] md:min-w-0 snap-start relative rounded-3xl p-7 sm:p-8 border-2 border-[#F97316] shadow-2xl shadow-orange-100 md:scale-105 bg-white transition-all duration-300 ${pricInView ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-6'}`}>
-                <div className="absolute -top-4 left-1/2 -translate-x-1/2">
-                  <span className="shimmer-badge text-white text-xs font-black px-5 py-1.5 rounded-full tracking-widest uppercase shadow-lg">
+                <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 z-10">
+                  <span className="shimmer-badge text-white text-[11px] font-black px-4 py-1 rounded-full tracking-wider uppercase shadow-lg whitespace-nowrap inline-block">
                     Most Popular
                   </span>
                 </div>
@@ -1311,7 +1308,7 @@ export default function LandingPage() {
         </section>
 
         {/* ── FAQ ── */}
-        <section id="faq" className="py-20 bg-white">
+        <section id="faq" className="py-20 bg-gradient-to-b from-[#EFF6FF] via-[#FFFFFF] to-[#FFF7ED]/50">
           <div className="max-w-3xl mx-auto px-5 sm:px-6">
             <div className="text-center mb-12">
               <h2 className="text-3xl sm:text-4xl font-black text-[#1E3A5F] mb-3">Frequently Asked Questions</h2>
@@ -1349,7 +1346,7 @@ export default function LandingPage() {
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-10 mb-12">
               <div>
                 <div className="flex items-center mb-4">
-                  <img src="/logo.png.png" alt="Growthwapi" className="h-10 md:h-12 object-contain" />
+                  <img src="/logo-white.jpg" alt="Growthwapi" className="h-10 md:h-12 object-contain mix-blend-screen" />
                 </div>
                 <p className="text-gray-300 text-sm leading-relaxed mb-6">
                   Turn WhatsApp into your most powerful growth tool. Official Meta WhatsApp Business API platform for Indian businesses.
@@ -1374,7 +1371,7 @@ export default function LandingPage() {
                       target="_blank"
                       rel="noopener noreferrer"
                       title="Follow on Instagram"
-                      className="flex items-center gap-2 bg-gradient-to-r from-purple-500/20 via-pink-500/20 to-orange-500/20 hover:from-purple-600 hover:to-pink-600 text-pink-400 hover:text-white border border-pink-400/40 px-3.5 py-2 rounded-xl text-xs font-bold transition-all shadow-xs"
+                      className="flex items-center gap-2 bg-white/10 hover:bg-white/20 text-white border border-white/20 px-3.5 py-2 rounded-xl text-xs font-bold transition-all shadow-xs"
                     >
                       <svg viewBox="0 0 24 24" className="w-4 h-4 fill-current">
                         <path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/>

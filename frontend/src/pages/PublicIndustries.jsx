@@ -9,6 +9,7 @@ const INDUSTRIES = [
     id: 'ecommerce',
     label: 'E-commerce & D2C',
     icon: '🛍️',
+    image: 'https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?auto=format&fit=crop&w=700&q=80',
     headline: 'Recover Abandoned Carts & Boost Repeat Orders by 3X',
     desc: 'Automate Shopify & WooCommerce order confirmations, COD verifications, shipping updates, and festive sale broadcasts.',
     bullets: ['Order & Shipping Alerts (Utility ₹0.25/msg)', 'COD Confirmation & Abandoned Cart Recovery', 'Multi-Card Carousel Product Showcases'],
@@ -20,6 +21,7 @@ const INDUSTRIES = [
     id: 'education',
     label: 'Coaching & EdTech',
     icon: '🎓',
+    image: 'https://images.unsplash.com/photo-1523240795612-9a054b0db644?auto=format&fit=crop&w=700&q=80',
     headline: 'Convert 2X More Admissions & Automate Fee Reminders',
     desc: 'Follow up with student inquiries instantly via Drip Sequences, share demo class links, and answer parent FAQs 24/7.',
     bullets: ['Instant Lead Follow-up Drip Sequences', 'Fee Due & Batch Schedule Reminders', 'Multi-Agent Counselor Team Inbox'],
@@ -31,6 +33,7 @@ const INDUSTRIES = [
     id: 'healthcare',
     label: 'Clinics & Healthcare',
     icon: '🏥',
+    image: 'https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?auto=format&fit=crop&w=700&q=80',
     headline: 'Reduce Patient No-Shows with Automated Reminders',
     desc: 'Confirm doctor appointments, share lab reports as PDFs inside Inbox, and answer clinic timings with an AI Receptionist.',
     bullets: ['Appointment Confirmation & Reschedule', 'PDF Lab Reports & Prescriptions in Inbox', '24/7 AI Receptionist for Timings & Fees'],
@@ -42,6 +45,7 @@ const INDUSTRIES = [
     id: 'realestate',
     label: 'Real Estate & Builders',
     icon: '🏢',
+    image: 'https://images.unsplash.com/photo-1560518883-ce09059eeffa?auto=format&fit=crop&w=700&q=80',
     headline: 'Qualify Property Buyers & Book Site Visits Faster',
     desc: 'Auto-send project brochures (PDF), floor plans, and qualify high-intent buyers using your AI WhatsApp Agent & Keyword Bot.',
     bullets: ['Instant Brochure PDF & Price Sheet Send', 'Site Visit Scheduling & Follow-ups', 'Custom Fields for Budget & Location Segments'],
@@ -51,8 +55,9 @@ const INDUSTRIES = [
   },
   {
     id: 'salon',
-    label: 'Salon, Spa & Local',
+    label: 'Salon, Spa & Wellness',
     icon: '💇',
+    image: 'https://images.unsplash.com/photo-1540555700478-4be289fbecef?auto=format&fit=crop&w=700&q=80',
     headline: 'Fill Empty Weekday Slots with Targeted WhatsApp Offers',
     desc: 'Re-engage past customers with monthly grooming reminders, birthday discounts, and instant booking confirmations.',
     bullets: ['VIP & Regular Customer Tagging', 'Slow-Day Flash Discount Broadcasts', 'Instant UPI Payment Links in Chat'],
@@ -64,6 +69,7 @@ const INDUSTRIES = [
     id: 'finance',
     label: 'Finance & Insurance',
     icon: '🏦',
+    image: 'https://images.unsplash.com/photo-1554224155-6726b3ff858f?auto=format&fit=crop&w=700&q=80',
     headline: 'Automate EMI Alerts, KYC & Policy Renewals',
     desc: 'Send high-trust utility reminders for policy renewals, loan status updates, and secure document collection.',
     bullets: ['Policy Renewal & EMI Due Reminders', 'Secure Document Collection in Inbox', 'Click-to-WhatsApp Ads Lead Attribution'],
@@ -75,6 +81,7 @@ const INDUSTRIES = [
     id: 'travel',
     label: 'Travel & Hospitality',
     icon: '✈️',
+    image: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=700&q=80',
     headline: 'Share Itineraries, Tickets & Booking Confirmations',
     desc: 'Deliver instant hotel check-in details, flight/bus tickets as PDFs, and curated holiday package broadcasts.',
     bullets: ['Booking & Check-in Confirmations', 'PDF Ticket & Itinerary Sharing', 'Festive Holiday Package Campaigns'],
@@ -86,6 +93,7 @@ const INDUSTRIES = [
     id: 'automobile',
     label: 'Automobile & Service',
     icon: '🚗',
+    image: 'https://images.unsplash.com/photo-1486262715619-67b85e0b08d3?auto=format&fit=crop&w=700&q=80',
     headline: 'Automate Test Drives & Periodic Service Alerts',
     desc: 'Remind vehicle owners when their next service is due, confirm test drive slots, and share service invoices on WhatsApp.',
     bullets: ['Service Due & Warranty Reminders', 'Test Drive Booking Confirmations', 'Service Invoice PDF Delivery'],
@@ -111,7 +119,10 @@ export default function PublicIndustries() {
             <Sparkles size={14} /> Built for Every Indian Business Vertical
           </span>
           <h1 className="text-3xl sm:text-5xl font-black tracking-tight">
-            Industry-Specific WhatsApp Solutions
+            Industry-Specific{' '}
+            <span className="text-[#F97316] underline decoration-amber-400/50 decoration-4 underline-offset-4">
+              WhatsApp Solutions
+            </span>
           </h1>
           <p className="text-sm sm:text-lg text-blue-100 max-w-2xl mx-auto">
             See how top businesses across 8+ industries automate sales, bookings, and customer support with Growthwapi.
@@ -174,23 +185,38 @@ export default function PublicIndustries() {
             </div>
           </div>
 
-          {/* WhatsApp Preview Mock */}
-          <div className="bg-[#ECE5DD] rounded-3xl p-5 sm:p-7 border border-gray-200 shadow-inner">
-            <div className="bg-[#075E54] text-white px-4 py-3 rounded-t-2xl flex items-center gap-3">
-              <div className="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center font-bold text-xs">
-                {selected.icon}
-              </div>
-              <div>
-                <div className="text-xs font-bold">Your Business Official</div>
-                <div className="text-[10px] text-emerald-200">Official WhatsApp Business Account</div>
+          {/* Real Industry Photo + WhatsApp Preview Mock */}
+          <div className="space-y-3 min-w-0">
+            <div className="relative h-44 sm:h-48 rounded-2xl overflow-hidden border border-gray-200 shadow-sm">
+              <img
+                src={selected.image}
+                alt={selected.label}
+                className="w-full h-full object-cover"
+                loading="lazy"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/15 to-transparent flex items-end p-3.5">
+                <span className="text-xs font-extrabold text-white bg-white/20 backdrop-blur-md px-3 py-1 rounded-full border border-white/25">
+                  {selected.icon} {selected.label}
+                </span>
               </div>
             </div>
-            <div className="bg-[#efeae2] p-4 rounded-b-2xl space-y-3">
-              <div className="bg-white rounded-2xl rounded-tl-none p-4 shadow-xs max-w-sm space-y-2">
-                <div className="text-xs font-black text-[#1E3A5F]">{selected.previewHeader}</div>
-                <p className="text-xs text-gray-700 leading-relaxed">{selected.previewBody}</p>
-                <div className="pt-2 border-t border-gray-100 text-center">
-                  <span className="text-xs font-bold text-[#00A884]">{selected.previewBtn} ↗</span>
+            <div className="bg-[#ECE5DD] rounded-3xl p-4 sm:p-5 border border-gray-200 shadow-inner">
+              <div className="bg-[#075E54] text-white px-4 py-2.5 rounded-t-2xl flex items-center gap-3">
+                <div className="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center font-bold text-xs">
+                  {selected.icon}
+                </div>
+                <div>
+                  <div className="text-xs font-bold">Your Business Official</div>
+                  <div className="text-[10px] text-emerald-200">Official WhatsApp Business Account</div>
+                </div>
+              </div>
+              <div className="bg-[#efeae2] p-4 rounded-b-2xl space-y-3">
+                <div className="bg-white rounded-2xl rounded-tl-none p-4 shadow-xs max-w-sm space-y-2">
+                  <div className="text-xs font-black text-[#1E3A5F]">{selected.previewHeader}</div>
+                  <p className="text-xs text-gray-700 leading-relaxed">{selected.previewBody}</p>
+                  <div className="pt-2 border-t border-gray-100 text-center">
+                    <span className="text-xs font-bold text-[#00A884]">{selected.previewBtn} ↗</span>
+                  </div>
                 </div>
               </div>
             </div>

@@ -33,6 +33,7 @@ import PublicServices from './pages/PublicServices'
 import PublicIndustries from './pages/PublicIndustries'
 import PublicPricing from './pages/PublicPricing'
 import PublicFaq from './pages/PublicFaq'
+import PublicContact from './pages/PublicContact'
 import ProtectedRoute from './components/ProtectedRoute'
 
 function ScrollToTop() {
@@ -79,6 +80,7 @@ function App() {
       <Route path="/industries" element={<PublicIndustries />} />
       <Route path="/pricing" element={<PublicPricing />} />
       <Route path="/faq" element={<PublicFaq />} />
+      <Route path="/contact" element={<PublicContact />} />
       <Route path="/login" element={<LoginPage />} />
       <Route path="/signup" element={<SignupPage />} />
       <Route path="/forgot-password" element={<ForgotPasswordPage />} />

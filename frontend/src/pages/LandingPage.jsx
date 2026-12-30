@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
+import { Rocket, Zap, Crown } from 'lucide-react'
 import api from '../lib/api'
 import PublicNavbar from '../components/PublicNavbar'
 
@@ -153,83 +154,133 @@ function HeroShowcase() {
   const current = tabContent[tab]
 
   return (
-    <div className="bg-white rounded-3xl shadow-2xl border border-gray-200/90 overflow-hidden w-full max-w-lg mx-auto">
-      {/* Browser Top Chrome */}
-      <div className="bg-slate-50 px-4 py-3 flex items-center justify-between border-b border-gray-200">
-        <div className="flex items-center gap-1.5">
-          <span className="w-3 h-3 rounded-full bg-red-400" />
-          <span className="w-3 h-3 rounded-full bg-amber-400" />
-          <span className="w-3 h-3 rounded-full bg-emerald-400" />
+    <div className="bg-white rounded-3xl shadow-2xl border border-gray-200/90 overflow-hidden w-full max-w-xl mx-auto">
+      {/* Real Growthwapi Dashboard Top Chrome */}
+      <div className="bg-[#0F2544] text-white px-4 py-2.5 flex items-center justify-between border-b border-white/10">
+        <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5">
+            <span className="w-2.5 h-2.5 rounded-full bg-red-400" />
+            <span className="w-2.5 h-2.5 rounded-full bg-amber-400" />
+            <span className="w-2.5 h-2.5 rounded-full bg-emerald-400" />
+          </div>
+          <span className="text-[11px] font-extrabold tracking-tight text-white/95 ml-1">Growthwapi Dashboard</span>
         </div>
-        <div className="bg-white rounded-lg px-3 py-1 text-[11px] font-semibold text-gray-500 border border-gray-200 flex items-center gap-1.5">
-          <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-          app.growthwapi.in
-        </div>
-        <span className="text-[10px] font-bold text-[#1E3A5F] bg-blue-50 px-2 py-0.5 rounded-full">Official API</span>
-      </div>
-
-      {/* Mode Switcher */}
-      <div className="px-4 pt-3 pb-2 bg-slate-50/50 border-b border-gray-100 flex gap-1.5">
-        {[
-          { id: 'broadcast', label: '📢 Broadcast' },
-          { id: 'ai', label: '🤖 AI Agent' },
-          { id: 'inbox', label: '💬 Team Inbox' },
-        ].map((t) => (
-          <button
-            key={t.id}
-            type="button"
-            onClick={() => setTab(t.id)}
-            className={`flex-1 py-2 px-2 rounded-xl text-xs font-bold transition-all ${
-              tab === t.id
-                ? 'bg-[#1E3A5F] text-white shadow-sm'
-                : 'bg-white text-gray-600 hover:bg-gray-100 border border-gray-200'
-            }`}
-          >
-            {t.label}
-          </button>
-        ))}
-      </div>
-
-      {/* Live Preview Body */}
-      <div className="p-4 sm:p-5 space-y-4">
-        <div className="flex items-center justify-between">
-          <span className="font-extrabold text-sm text-[#1E3A5F]">{current.title}</span>
-          <span className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full ${current.badgeCls}`}>
-            {current.badge}
+        <div className="flex items-center gap-2">
+          <span className="text-[10px] font-bold text-emerald-300 bg-emerald-500/20 border border-emerald-400/30 px-2 py-0.5 rounded-full flex items-center gap-1">
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+            API Connected
           </span>
         </div>
+      </div>
 
-        {/* WhatsApp Chat Canvas */}
-        <div className="bg-[#ECE5DD] rounded-2xl p-3.5 space-y-2.5 border border-black/5">
-          {current.customerMsg && (
-            <div className="bg-white rounded-xl rounded-tl-none px-3 py-2 text-xs text-gray-800 shadow-xs max-w-[85%]">
-              <p>{current.customerMsg}</p>
-              <span className="block text-[9px] text-gray-400 text-right mt-0.5">10:41 AM</span>
+      {/* Dashboard Body: Mini Sidebar + Interactive Workspace */}
+      <div className="grid grid-cols-1 sm:grid-cols-12">
+        {/* Mini Sidebar (Desktop/Tablet) */}
+        <div className="hidden sm:flex sm:col-span-4 bg-slate-50 border-r border-gray-200 p-3 flex-col justify-between">
+          <div className="space-y-1">
+            <div className="px-2.5 py-1.5 mb-2 rounded-lg bg-orange-50 border border-orange-200/80 flex items-center justify-between">
+              <span className="text-[10px] font-black text-[#F97316]">PRO WORKSPACE</span>
+              <span className="text-[9px] font-bold text-emerald-700">LIVE</span>
             </div>
-          )}
-
-          <div className="bg-[#d9fdd3] rounded-xl rounded-tr-none p-3 text-xs text-gray-900 shadow-xs max-w-[90%] ml-auto space-y-1.5 border border-emerald-200/70">
-            <p className="font-extrabold text-[#1E3A5F] text-[11px]">{current.bubbleHeader}</p>
-            <p className="leading-relaxed text-gray-800">{current.bubbleText}</p>
-            <p className="text-[10px] text-gray-500 italic">{current.footer}</p>
-            <div className="pt-1.5 border-t border-emerald-200/80 flex flex-wrap gap-1.5">
-              {current.buttons.map((b) => (
-                <span key={b} className="bg-white/90 text-[#1E3A5F] font-bold text-[10px] px-2.5 py-1 rounded-lg border border-emerald-200">
-                  {b}
-                </span>
-              ))}
+            {[
+              { id: 'broadcast', label: 'Broadcasts', icon: '📢' },
+              { id: 'ai', label: 'AI & Keyword Bot', icon: '🤖' },
+              { id: 'inbox', label: 'Team Inbox', icon: '💬' },
+            ].map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setTab(item.id)}
+                className={`w-full flex items-center gap-2 px-2.5 py-2 rounded-xl text-xs font-bold transition-all text-left ${
+                  tab === item.id
+                    ? 'bg-[#F97316] text-white shadow-sm'
+                    : 'text-[#1E3A5F] hover:bg-gray-200/70'
+                }`}
+              >
+                <span>{item.icon}</span>
+                <span className="truncate">{item.label}</span>
+              </button>
+            ))}
+            <div className="pt-2 mt-2 border-t border-gray-200/80 space-y-1 text-[11px] text-gray-500 font-semibold px-2.5">
+              <div className="py-1 flex items-center justify-between">
+                <span>📋 Templates</span>
+                <span className="text-[9px] bg-emerald-100 text-emerald-700 px-1.5 py-0.5 rounded-full font-bold">50+</span>
+              </div>
+              <div className="py-1 flex items-center justify-between">
+                <span>👥 Contacts CRM</span>
+                <span className="text-[9px] bg-blue-100 text-blue-700 px-1.5 py-0.5 rounded-full font-bold">2.4k</span>
+              </div>
             </div>
+          </div>
+          <div className="mt-4 p-2.5 rounded-xl bg-white border border-gray-200 text-[10px]">
+            <div className="font-bold text-[#1E3A5F]">Meta Quality Rating</div>
+            <div className="text-emerald-600 font-black mt-0.5">● HIGH (Green)</div>
           </div>
         </div>
 
-        {/* Mini KPI Strip */}
-        <div className="grid grid-cols-3 gap-2.5">
-          {current.stats.map((s) => (
-            <div key={s.label} className="bg-slate-50 border border-gray-100 rounded-xl p-2.5 text-center">
-              <div className="text-xs sm:text-sm font-black text-[#1E3A5F]">{s.val}</div>
-              <div className="text-[10px] text-gray-500 font-semibold">{s.label}</div>
-            </div>
+        {/* Mobile Mode Switcher */}
+        <div className="sm:hidden px-3 pt-3 pb-2 bg-slate-50 border-b border-gray-100 flex gap-1.5">
+          {[
+            { id: 'broadcast', label: '📢 Broadcast' },
+            { id: 'ai', label: '🤖 AI Agent' },
+            { id: 'inbox', label: '💬 Inbox' },
+          ].map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => setTab(t.id)}
+              className={`flex-1 py-2 px-2 rounded-xl text-[11px] font-bold transition-all ${
+                tab === t.id
+                  ? 'bg-[#F97316] text-white shadow-sm'
+                  : 'bg-white text-gray-600 border border-gray-200'
+              }`}
+            >
+              {t.label}
+            </button>
           ))}
+        </div>
+
+        {/* Right Interactive Canvas */}
+        <div className="sm:col-span-8 p-4 space-y-3.5 bg-white">
+          <div className="flex items-center justify-between gap-2">
+            <span className="font-extrabold text-xs sm:text-sm text-[#1E3A5F] truncate">{current.title}</span>
+            <span className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full shrink-0 ${current.badgeCls}`}>
+              {current.badge}
+            </span>
+          </div>
+
+          {/* WhatsApp Chat Canvas */}
+          <div className="bg-[#ECE5DD] rounded-2xl p-3 space-y-2 border border-black/5">
+            {current.customerMsg && (
+              <div className="bg-white rounded-xl rounded-tl-none px-3 py-2 text-[11px] text-gray-800 shadow-xs max-w-[88%]">
+                <p>{current.customerMsg}</p>
+                <span className="block text-[9px] text-gray-400 text-right mt-0.5">10:41 AM</span>
+              </div>
+            )}
+
+            <div className="bg-[#d9fdd3] rounded-xl rounded-tr-none p-3 text-[11px] text-gray-900 shadow-xs max-w-[92%] ml-auto space-y-1.5 border border-emerald-200/70">
+              <p className="font-extrabold text-[#1E3A5F]">{current.bubbleHeader}</p>
+              <p className="leading-relaxed text-gray-800">{current.bubbleText}</p>
+              <p className="text-[10px] text-gray-500 italic">{current.footer}</p>
+              <div className="pt-1.5 border-t border-emerald-200/80 flex flex-wrap gap-1.5">
+                {current.buttons.map((b) => (
+                  <span key={b} className="bg-white/90 text-[#1E3A5F] font-bold text-[10px] px-2.5 py-1 rounded-lg border border-emerald-200">
+                    {b}
+                  </span>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {/* Mini KPI Strip */}
+          <div className="grid grid-cols-3 gap-2">
+            {current.stats.map((s) => (
+              <div key={s.label} className="bg-slate-50 border border-gray-200/70 rounded-xl p-2 text-center">
+                <div className="text-xs font-black text-[#1E3A5F]">{s.val}</div>
+                <div className="text-[10px] text-gray-500 font-semibold">{s.label}</div>
+              </div>
+            ))}
+          </div>
         </div>
       </div>
     </div>
@@ -443,6 +494,7 @@ const INDUSTRY_USE_CASES = [
     id: 'ecommerce',
     label: 'E-commerce & D2C',
     icon: '🛍️',
+    image: 'https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?auto=format&fit=crop&w=700&q=80',
     headline: 'Recover Abandoned Carts & Boost Repeat Orders by 3X',
     desc: 'Send instant order confirmations, shipping updates, COD confirmations, and festive discount broadcasts directly on WhatsApp.',
     bullets: ['Order & Shipping Alerts (Utility ₹0.25/msg)', 'Festive & Flash Sale Broadcasts', '24/7 AI Product & Return Assistant'],
@@ -454,6 +506,7 @@ const INDUSTRY_USE_CASES = [
     id: 'education',
     label: 'Coaching & EdTech',
     icon: '🎓',
+    image: 'https://images.unsplash.com/photo-1523240795612-9a054b0db644?auto=format&fit=crop&w=700&q=80',
     headline: 'Convert 2X More Student Admissions & Automate Fee Reminders',
     desc: 'Follow up with course leads instantly, share demo class links, send fee due reminders, and answer parent FAQs 24/7.',
     bullets: ['Instant Lead Follow-up on Inquiry', 'Fee Payment & Class Schedule Reminders', 'Multi-Agent Counselor Inbox'],
@@ -465,6 +518,7 @@ const INDUSTRY_USE_CASES = [
     id: 'healthcare',
     label: 'Clinics & Healthcare',
     icon: '🏥',
+    image: 'https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?auto=format&fit=crop&w=700&q=80',
     headline: 'Reduce No-Shows with Automated Appointment Reminders',
     desc: 'Confirm patient slots, share lab reports as PDFs in Inbox, and send follow-up care instructions effortlessly.',
     bullets: ['Appointment Confirmation & Reschedule', 'PDF Reports & Prescriptions in Inbox', 'AI Receptionist for Timings & Fees'],
@@ -476,6 +530,7 @@ const INDUSTRY_USE_CASES = [
     id: 'realestate',
     label: 'Real Estate & Services',
     icon: '🏢',
+    image: 'https://images.unsplash.com/photo-1560518883-ce09059eeffa?auto=format&fit=crop&w=700&q=80',
     headline: 'Qualify Property Buyers & Book Site Visits Automatically',
     desc: 'Share project brochures (PDF), floor plans, location pins, and qualify high-intent buyers using your AI WhatsApp Agent.',
     bullets: ['Brochure & Price Sheet Auto-Send', 'Site Visit Scheduling & Reminders', 'Tag Leads by Budget & Location'],
@@ -485,8 +540,9 @@ const INDUSTRY_USE_CASES = [
   },
   {
     id: 'salon',
-    label: 'Salon, Spa & Local',
+    label: 'Salon, Spa & Wellness',
     icon: '💇',
+    image: 'https://images.unsplash.com/photo-1540555700478-4be289fbecef?auto=format&fit=crop&w=700&q=80',
     headline: 'Fill Empty Weekday Slots with Targeted WhatsApp Offers',
     desc: 'Re-engage past customers with monthly grooming reminders, birthday discounts, and quick booking confirmations.',
     bullets: ['VIP & Regular Customer Tagging', 'Slow-Day Discount Broadcasts', 'Instant Booking Confirmations'],
@@ -597,8 +653,8 @@ function Marquee() {
   const repeated = [...CLIENT_COMPANIES, ...CLIENT_COMPANIES, ...CLIENT_COMPANIES, ...CLIENT_COMPANIES]
   return (
     <div className="overflow-hidden relative group py-2">
-      <div className="absolute left-0 top-0 bottom-0 w-20 bg-gradient-to-r from-white to-transparent z-10 pointer-events-none" />
-      <div className="absolute right-0 top-0 bottom-0 w-20 bg-gradient-to-l from-white to-transparent z-10 pointer-events-none" />
+      <div className="absolute left-0 top-0 bottom-0 w-16 sm:w-24 bg-gradient-to-r from-[#13294B] to-transparent z-10 pointer-events-none" />
+      <div className="absolute right-0 top-0 bottom-0 w-16 sm:w-24 bg-gradient-to-l from-[#13294B] to-transparent z-10 pointer-events-none" />
 
       <div className="flex gap-5 animate-marquee group-hover:[animation-play-state:paused]" style={{ width: 'max-content' }}>
         {repeated.map((item, i) => (
@@ -680,36 +736,55 @@ export default function LandingPage() {
       title: 'High-Delivery Bulk Broadcasts',
       desc: 'Send official Meta-approved template campaigns to thousands of opted-in contacts with zero ban risk and live read analytics.',
       tag: 'No Ban Risk',
+      cardCls: 'bg-gradient-to-br from-orange-50/90 via-white to-amber-50/70 border-orange-200/80',
+      iconCls: 'bg-orange-500 text-white shadow-md shadow-orange-200',
+      tagCls: 'bg-orange-100 text-orange-800',
     },
     {
       icon: '🤖',
       title: '24/7 AI Smart Agent',
       desc: 'Train an OpenAI chatbot on your website or FAQs to answer customer queries, share pricing, and hand off hot leads to your team.',
       tag: 'Website Trained',
+      cardCls: 'bg-gradient-to-br from-indigo-50/90 via-white to-purple-50/70 border-indigo-200/80',
+      iconCls: 'bg-indigo-600 text-white shadow-md shadow-indigo-200',
+      tagCls: 'bg-indigo-100 text-indigo-800',
     },
     {
       icon: '💬',
       title: 'Shared Multi-Agent Inbox',
       desc: 'One official WhatsApp number for your entire sales & support team — send photos, PDFs, voice notes, and track blue ticks.',
       tag: 'Team Inbox',
+      cardCls: 'bg-gradient-to-br from-emerald-50/90 via-white to-teal-50/70 border-emerald-200/80',
+      iconCls: 'bg-emerald-600 text-white shadow-md shadow-emerald-200',
+      tagCls: 'bg-emerald-100 text-emerald-800',
     },
     {
       icon: '📋',
       title: '1-Click Template Library',
-      desc: 'Pick from ready-made, Meta-compliant templates or build custom templates with buttons and variables in seconds.',
+      desc: 'Pick from 50+ ready-made, Meta-compliant templates or build custom Carousel templates with buttons and variables in seconds.',
       tag: 'Meta Approved',
+      cardCls: 'bg-gradient-to-br from-amber-50/90 via-white to-yellow-50/70 border-amber-200/80',
+      iconCls: 'bg-amber-500 text-white shadow-md shadow-amber-200',
+      tagCls: 'bg-amber-100 text-amber-800',
     },
     {
       icon: '👥',
-      title: 'Smart Contacts & Tagging',
-      desc: 'Import customers from Excel/CSV, auto-save WhatsApp names, and segment buyers with custom tags for targeted campaigns.',
+      title: 'Smart Contacts & Segments',
+      desc: 'Import customers from Excel/CSV, add Custom Fields, and filter buyers into Smart Segments for targeted campaigns.',
       tag: 'Excel / CSV',
+      cardCls: 'bg-gradient-to-br from-sky-50/90 via-white to-blue-50/70 border-sky-200/80',
+      iconCls: 'bg-sky-600 text-white shadow-md shadow-sky-200',
+      tagCls: 'bg-sky-100 text-sky-800',
     },
     {
       icon: '🔌',
-      title: 'Developer REST API & Webhooks',
-      desc: 'Trigger automated order confirmations, OTPs, and payment alerts from your website, CRM, or e-commerce store.',
+      title: 'Developer API, Shopify & Webhooks',
+      desc: 'Connect Shopify, WooCommerce, Google Sheets, Pabbly & Zapier to trigger instant order, COD & lead alerts automatically.',
       tag: 'V1 REST API',
+      cardCls: 'bg-gradient-to-br from-slate-900 via-[#1E3A5F] to-slate-900 border-[#1E3A5F] text-white',
+      iconCls: 'bg-white/15 text-white border border-white/20',
+      tagCls: 'bg-white/15 text-orange-300',
+      isDark: true,
     },
   ]
 
@@ -861,21 +936,21 @@ export default function LandingPage() {
               {features.map((f, i) => (
                 <div
                   key={f.title}
-                  className={`bg-white border border-gray-200/90 rounded-2xl p-7 shadow-2xs hover:shadow-xl hover:border-[#F97316]/50 hover:-translate-y-1 transition-all duration-300 ${
+                  className={`border rounded-3xl p-7 shadow-2xs hover:shadow-xl hover:-translate-y-1 transition-all duration-300 ${f.cardCls} ${
                     featInView ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-6'
                   }`}
                   style={{ transitionDelay: `${i * 80}ms` }}
                 >
                   <div className="flex items-center justify-between mb-5">
-                    <span className="w-12 h-12 rounded-2xl bg-orange-50 border border-orange-100 flex items-center justify-center text-2xl">
+                    <span className={`w-12 h-12 rounded-2xl flex items-center justify-center text-2xl ${f.iconCls}`}>
                       {f.icon}
                     </span>
-                    <span className="text-[11px] font-bold text-[#1E3A5F] bg-slate-100 px-2.5 py-1 rounded-full">
+                    <span className={`text-[11px] font-extrabold px-3 py-1 rounded-full ${f.tagCls}`}>
                       {f.tag}
                     </span>
                   </div>
-                  <h3 className="text-lg font-extrabold text-[#1E3A5F] mb-2">{f.title}</h3>
-                  <p className="text-gray-600 text-sm leading-relaxed">{f.desc}</p>
+                  <h3 className={`text-lg font-extrabold mb-2 ${f.isDark ? 'text-white' : 'text-[#1E3A5F]'}`}>{f.title}</h3>
+                  <p className={`text-sm leading-relaxed ${f.isDark ? 'text-blue-100/90' : 'text-gray-600'}`}>{f.desc}</p>
                 </div>
               ))}
             </div>
@@ -897,28 +972,28 @@ export default function LandingPage() {
               </p>
             </div>
 
-            {/* Industry Tabs */}
-            <div className="flex flex-wrap justify-center gap-2.5 mb-10">
+            {/* Industry Tabs (2-col grid on mobile, inline flex on desktop) */}
+            <div className="grid grid-cols-2 sm:flex sm:flex-wrap sm:justify-center gap-2.5 mb-10">
               {INDUSTRY_USE_CASES.map((ind) => (
                 <button
                   key={ind.id}
                   type="button"
                   onClick={() => setActiveIndustry(ind.id)}
-                  className={`px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center gap-2 ${
+                  className={`px-3 sm:px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center justify-center gap-2 ${
                     activeIndustry === ind.id
                       ? 'bg-[#1E3A5F] text-white shadow-md'
                       : 'bg-white text-gray-700 border border-gray-200 hover:border-[#F97316]'
                   }`}
                 >
-                  <span>{ind.icon}</span>
-                  <span>{ind.label}</span>
+                  <span className="shrink-0">{ind.icon}</span>
+                  <span className="truncate">{ind.label}</span>
                 </button>
               ))}
             </div>
 
             {/* Selected Industry Card */}
-            <div className="bg-white rounded-3xl border border-gray-200 shadow-lg p-6 sm:p-10 grid md:grid-cols-12 gap-8 items-center">
-              <div className="md:col-span-7 space-y-5">
+            <div className="bg-white rounded-3xl border border-gray-200 shadow-lg p-5 sm:p-10 grid md:grid-cols-12 gap-7 sm:gap-8 items-center">
+              <div className="md:col-span-7 space-y-5 min-w-0">
                 <span className="inline-flex items-center gap-2 text-xs font-extrabold text-[#F97316] bg-orange-50 px-3 py-1 rounded-full border border-orange-200">
                   {selectedIndustry.icon} {selectedIndustry.label}
                 </span>
@@ -952,19 +1027,34 @@ export default function LandingPage() {
                 </div>
               </div>
 
-              {/* WhatsApp Message Preview */}
-              <div className="md:col-span-5 bg-[#ECE5DD] rounded-2xl p-5 border border-gray-200 shadow-inner">
-                <div className="text-[11px] font-bold text-gray-500 uppercase tracking-wider mb-3 flex items-center justify-between">
-                  <span>WhatsApp Preview</span>
-                  <span className="text-emerald-700 bg-white/80 px-2 py-0.5 rounded-full">Official Template</span>
-                </div>
-                <div className="bg-white rounded-2xl rounded-tl-none p-4 shadow-md space-y-2 text-sm">
-                  <p className="font-extrabold text-[#1E3A5F]">{selectedIndustry.previewHeader}</p>
-                  <p className="text-gray-700 leading-relaxed text-xs sm:text-sm">{selectedIndustry.previewBody}</p>
-                  <div className="pt-2 border-t border-gray-100 text-center">
-                    <span className="inline-block w-full py-2 bg-slate-50 border border-gray-200 rounded-xl text-xs font-bold text-[#1E3A5F]">
-                      {selectedIndustry.previewBtn}
+              {/* Real Industry Photo + WhatsApp Message Preview */}
+              <div className="md:col-span-5 space-y-3 min-w-0">
+                <div className="relative h-44 sm:h-48 rounded-2xl overflow-hidden border border-gray-200 shadow-sm">
+                  <img
+                    src={selectedIndustry.image}
+                    alt={selectedIndustry.label}
+                    className="w-full h-full object-cover"
+                    loading="lazy"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/15 to-transparent flex items-end p-3.5">
+                    <span className="text-xs font-extrabold text-white bg-white/20 backdrop-blur-md px-3 py-1 rounded-full border border-white/25">
+                      {selectedIndustry.icon} {selectedIndustry.label} Automation
                     </span>
+                  </div>
+                </div>
+                <div className="bg-[#ECE5DD] rounded-2xl p-4 border border-gray-200 shadow-inner">
+                  <div className="text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-2 flex items-center justify-between">
+                    <span>WhatsApp Preview</span>
+                    <span className="text-emerald-700 bg-white/80 px-2 py-0.5 rounded-full">Official Template</span>
+                  </div>
+                  <div className="bg-white rounded-2xl rounded-tl-none p-3.5 shadow-md space-y-2 text-xs sm:text-sm">
+                    <p className="font-extrabold text-[#1E3A5F]">{selectedIndustry.previewHeader}</p>
+                    <p className="text-gray-700 leading-relaxed text-xs">{selectedIndustry.previewBody}</p>
+                    <div className="pt-2 border-t border-gray-100 text-center">
+                      <span className="inline-block w-full py-1.5 bg-slate-50 border border-gray-200 rounded-xl text-xs font-bold text-[#1E3A5F]">
+                        {selectedIndustry.previewBtn}
+                      </span>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -1033,7 +1123,9 @@ export default function LandingPage() {
             <div className="grid md:grid-cols-3 gap-7 items-center">
               {/* Starter */}
               <div className={`bg-white rounded-3xl p-8 border border-gray-200 shadow-sm hover:shadow-xl transition-all duration-300 ${pricInView ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-6'}`}>
-                <div className="text-3xl mb-2">🌱</div>
+                <div className="w-11 h-11 rounded-2xl bg-blue-50 text-[#1E3A5F] border border-blue-100 flex items-center justify-center mb-3">
+                  <Zap size={22} />
+                </div>
                 <h3 className="text-xl font-extrabold text-[#1E3A5F] mb-1">Starter</h3>
                 <p className="text-xs text-gray-500 mb-4">For solo founders &amp; small shops</p>
                 <div className="text-4xl font-black text-gray-900 mb-6">₹999<span className="text-base font-normal text-gray-400">/mo</span></div>
@@ -1062,7 +1154,9 @@ export default function LandingPage() {
                     Most Popular
                   </span>
                 </div>
-                <div className="text-3xl mb-2">🚀</div>
+                <div className="w-11 h-11 rounded-2xl bg-orange-50 text-[#F97316] border border-orange-200 flex items-center justify-center mb-3">
+                  <Rocket size={22} />
+                </div>
                 <h3 className="text-xl font-extrabold text-[#1E3A5F] mb-1">Growth</h3>
                 <p className="text-xs text-gray-500 mb-4">For growing D2C brands &amp; teams</p>
                 <div className="text-4xl font-black text-gray-900 mb-6">₹2,999<span className="text-base font-normal text-gray-400">/mo</span></div>
@@ -1086,7 +1180,9 @@ export default function LandingPage() {
 
               {/* Pro */}
               <div className={`bg-white rounded-3xl p-8 border border-gray-200 shadow-sm hover:shadow-xl transition-all duration-300 ${pricInView ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-6'}`}>
-                <div className="text-3xl mb-2">⚡</div>
+                <div className="w-11 h-11 rounded-2xl bg-purple-50 text-purple-600 border border-purple-100 flex items-center justify-center mb-3">
+                  <Crown size={22} />
+                </div>
                 <h3 className="text-xl font-extrabold text-[#1E3A5F] mb-1">Pro</h3>
                 <p className="text-xs text-gray-500 mb-4">For high-volume &amp; API automation</p>
                 <div className="text-4xl font-black text-gray-900 mb-6">₹7,999<span className="text-base font-normal text-gray-400">/mo</span></div>
@@ -1120,23 +1216,26 @@ export default function LandingPage() {
         </section>
 
         {/* ── MARQUEE ── */}
-        <section className="py-16 bg-white overflow-hidden border-t border-gray-100">
+        <section className="py-16 bg-gradient-to-b from-[#0F2544] via-[#162F54] to-[#1E3A5F] overflow-hidden border-t border-white/10">
           <div className="max-w-7xl mx-auto px-6 mb-8 text-center">
-            <span className="text-[#F97316] font-bold text-xs uppercase tracking-widest bg-orange-50 px-3.5 py-1.5 rounded-full border border-orange-200 inline-block mb-3">
+            <span className="text-amber-300 font-bold text-xs uppercase tracking-widest bg-white/10 px-3.5 py-1.5 rounded-full border border-white/20 inline-block mb-3">
               ✦ Verified Clients &amp; Partners
             </span>
-            <h2 className="text-2xl sm:text-3xl font-black text-[#1E3A5F]">Trusted by businesses across India</h2>
-            <p className="text-gray-500 text-sm mt-2">Click any brand logo to visit their official website</p>
+            <h2 className="text-2xl sm:text-3xl font-black text-white">Trusted by businesses across India</h2>
+            <p className="text-blue-200 text-sm mt-2">Click any brand logo to visit their official website</p>
           </div>
           <Marquee />
         </section>
 
         {/* ── TESTIMONIALS ── */}
-        <section className="py-20 bg-slate-50 border-t border-gray-100">
+        <section className="py-20 bg-gradient-to-b from-[#1E3A5F] to-slate-900 border-t border-white/10">
           <div className="max-w-4xl mx-auto px-6">
             <div className="text-center mb-12">
-              <h2 className="text-3xl sm:text-4xl font-black text-[#1E3A5F] mb-3">What our clients say</h2>
-              <p className="text-gray-500 text-base sm:text-lg">Real results from real Indian businesses.</p>
+              <span className="text-xs font-black uppercase tracking-widest text-orange-300 bg-white/10 px-3.5 py-1.5 rounded-full border border-white/15 inline-block mb-3">
+                Client Stories
+              </span>
+              <h2 className="text-3xl sm:text-4xl font-black text-white mb-3">What our clients say</h2>
+              <p className="text-blue-200 text-base sm:text-lg">Real results from real Indian businesses.</p>
             </div>
             <TestimonialSlider />
           </div>
@@ -1229,6 +1328,7 @@ export default function LandingPage() {
                   <li><Link to="/features-tour" className="hover:text-[#F97316] transition-colors">Feature Tour</Link></li>
                   <li><Link to="/setup-guide" className="hover:text-[#F97316] transition-colors">WhatsApp Setup Guide</Link></li>
                   <li><Link to="/whatsapp-widget" className="hover:text-[#F97316] transition-colors">Free Chat Widget &amp; QR</Link></li>
+                  <li><Link to="/contact" className="hover:text-[#F97316] transition-colors">Contact Us</Link></li>
                   <li><Link to="/login" className="hover:text-[#F97316] transition-colors">Client Login</Link></li>
                   <li><Link to="/signup" className="hover:text-[#F97316] transition-colors">Start 7-Day Free Trial</Link></li>
                 </ul>

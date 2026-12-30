@@ -1,11 +1,12 @@
 import { Link } from 'react-router-dom'
-import { Check, Sparkles, ShieldCheck, ArrowRight } from 'lucide-react'
+import { Check, Sparkles, ShieldCheck, ArrowRight, Zap, Rocket, Crown } from 'lucide-react'
 import { useAuth } from '../contexts/AuthContext'
 import PublicNavbar from '../components/PublicNavbar'
 
 const PLANS = [
   {
-    icon: '🌱',
+    Icon: Zap,
+    iconCls: 'bg-blue-50 text-[#1E3A5F] border border-blue-100',
     name: 'Starter',
     price: '₹999',
     desc: 'For solo founders & small shops',
@@ -21,7 +22,8 @@ const PLANS = [
     ],
   },
   {
-    icon: '🚀',
+    Icon: Rocket,
+    iconCls: 'bg-orange-50 text-[#F97316] border border-orange-200',
     name: 'Growth',
     price: '₹2,999',
     desc: 'For growing D2C brands & teams',
@@ -37,7 +39,8 @@ const PLANS = [
     ],
   },
   {
-    icon: '⚡',
+    Icon: Crown,
+    iconCls: 'bg-purple-50 text-purple-600 border border-purple-100',
     name: 'Pro',
     price: '₹7,999',
     desc: 'For high-volume & API automation',
@@ -94,7 +97,9 @@ export default function PublicPricing() {
                   </span>
                 </div>
               )}
-              <div className="text-3xl mb-2">{plan.icon}</div>
+              <div className={`w-11 h-11 rounded-2xl flex items-center justify-center mb-3 ${plan.iconCls}`}>
+                <plan.Icon size={22} />
+              </div>
               <h2 className="text-xl font-extrabold text-[#1E3A5F]">{plan.name}</h2>
               <p className="text-xs text-gray-500 mt-1 mb-4">{plan.desc}</p>
               <div className="text-4xl font-black text-gray-900 mb-6">

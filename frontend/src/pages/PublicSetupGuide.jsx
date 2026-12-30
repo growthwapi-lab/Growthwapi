@@ -19,7 +19,8 @@ export default function PublicSetupGuide() {
             <Zap size={14} className="text-amber-300" /> Official Meta Embedded Signup • 2-Minute Setup
           </span>
           <h1 className="text-3xl sm:text-5xl font-black tracking-tight">
-            Connect Your WhatsApp Business Number in 3 Simple Steps
+            Connect Your WhatsApp Business Number{' '}
+            <span className="text-amber-300">in 3 Simple Steps</span>
           </h1>
           <p className="text-sm sm:text-lg text-emerald-100 max-w-3xl leading-relaxed">
             No developer apps, no coding, and no manual webhook headaches. Growthwapi is an Official Meta Tech Provider — connect your number directly via Meta&apos;s secure popup.
@@ -50,12 +51,14 @@ export default function PublicSetupGuide() {
               color: 'bg-[#F97316]',
             },
           ].map((item) => (
-            <div key={item.step} className="bg-white rounded-2xl border border-gray-200 p-6 shadow-2xs space-y-3">
-              <div className={`w-10 h-10 rounded-xl ${item.color} text-white font-black text-sm flex items-center justify-center`}>
-                {item.step}
+            <div key={item.step} className="bg-white rounded-2xl border border-gray-200 shadow-2xs overflow-hidden">
+              <div className="px-5 py-3.5 bg-gradient-to-r from-emerald-50 via-teal-50/60 to-white border-b border-emerald-100 flex items-center gap-3">
+                <div className={`w-9 h-9 rounded-xl ${item.color} text-white font-black text-xs flex items-center justify-center shrink-0`}>
+                  {item.step}
+                </div>
+                <h2 className="font-black text-[#1E3A5F] text-base leading-snug">{item.title}</h2>
               </div>
-              <h2 className="font-extrabold text-[#1E3A5F] text-lg">{item.title}</h2>
-              <p className="text-sm text-gray-600 leading-relaxed">{item.desc}</p>
+              <p className="p-5 text-sm text-gray-600 leading-relaxed">{item.desc}</p>
             </div>
           ))}
         </div>

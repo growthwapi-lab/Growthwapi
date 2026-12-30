@@ -143,7 +143,8 @@ export default function PublicFeaturesTour() {
             <Sparkles size={14} /> Complete Platform Feature Tour
           </span>
           <h1 className="text-3xl sm:text-5xl font-black tracking-tight">
-            Everything You Need on Official WhatsApp Business API
+            Everything You Need on{' '}
+            <span className="text-[#F97316]">Official WhatsApp Business API</span>
           </h1>
           <p className="text-sm sm:text-lg text-blue-100 max-w-2xl mx-auto">
             Explore every tool built into Growthwapi — designed to help Indian businesses broadcast, automate, and convert faster.
@@ -157,21 +158,23 @@ export default function PublicFeaturesTour() {
           {FEATURES_LIST.map((f) => {
             const Icon = f.icon
             return (
-              <div key={f.title} className="bg-white rounded-2xl border border-gray-200 p-6 shadow-2xs hover:shadow-lg transition-all flex flex-col justify-between space-y-4">
-                <div className="space-y-3">
-                  <div className="flex items-center justify-between">
-                    <div className={`w-11 h-11 rounded-2xl ${f.color} text-white flex items-center justify-center shadow-xs`}>
-                      <Icon size={22} />
+              <div key={f.title} className="bg-white rounded-2xl border border-gray-200 shadow-2xs hover:shadow-lg transition-all overflow-hidden flex flex-col justify-between">
+                <div>
+                  <div className="px-5 py-3.5 bg-gradient-to-r from-slate-50 via-orange-50/60 to-amber-50/40 border-b border-gray-100 flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <div className={`w-9 h-9 rounded-xl ${f.color} text-white flex items-center justify-center shadow-xs shrink-0`}>
+                        <Icon size={18} />
+                      </div>
+                      <h2 className="text-sm sm:text-base font-black text-[#1E3A5F] leading-snug">{f.title}</h2>
                     </div>
-                    <span className="text-[10px] font-extrabold uppercase tracking-wider text-gray-500 bg-gray-100 px-2.5 py-1 rounded-full">
+                    <span className="text-[10px] font-black uppercase tracking-wider text-white bg-[#1E3A5F] px-2.5 py-1 rounded-full shrink-0">
                       {f.badge}
                     </span>
                   </div>
-                  <h2 className="text-lg font-extrabold text-[#1E3A5F]">{f.title}</h2>
-                  <p className="text-xs sm:text-sm text-gray-600 leading-relaxed">{f.desc}</p>
+                  <p className="px-5 pt-4 text-xs sm:text-sm text-gray-600 leading-relaxed">{f.desc}</p>
                 </div>
 
-                <ul className="space-y-1.5 pt-3 border-t border-gray-100">
+                <ul className="space-y-1.5 px-5 py-4 mt-3 border-t border-gray-100 bg-gray-50/50">
                   {f.points.map((p) => (
                     <li key={p} className="flex items-start gap-2 text-xs text-gray-700">
                       <CheckCircle2 size={14} className="text-emerald-600 shrink-0 mt-0.5" />

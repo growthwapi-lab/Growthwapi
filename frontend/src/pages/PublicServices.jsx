@@ -111,7 +111,8 @@ export default function PublicServices() {
             <Sparkles size={14} /> Complete WhatsApp Business API Suite
           </span>
           <h1 className="text-3xl sm:text-5xl font-black tracking-tight">
-            Growthwapi Services &amp; Capabilities
+            Growthwapi{' '}
+            <span className="text-[#F97316]">Services &amp; Capabilities</span>
           </h1>
           <p className="text-sm sm:text-lg text-blue-100 max-w-2xl mx-auto">
             Everything your business needs to market, sell, and support customers on Official WhatsApp Cloud API — built for speed and zero ban risk.
@@ -142,27 +143,31 @@ export default function PublicServices() {
             return (
               <div
                 key={srv.title}
-                className="bg-white rounded-3xl border border-gray-200 p-7 shadow-2xs hover:shadow-xl hover:border-orange-200 transition-all flex flex-col justify-between"
+                className="bg-white rounded-3xl border border-gray-200 shadow-2xs hover:shadow-xl hover:border-orange-200 transition-all overflow-hidden flex flex-col justify-between"
               >
-                <div className="space-y-4">
-                  <div className="flex items-center justify-between">
-                    <div className={`w-12 h-12 rounded-2xl ${srv.color} text-white flex items-center justify-center shadow-md`}>
-                      <Icon size={22} />
+                <div>
+                  <div className="px-6 py-4 bg-gradient-to-r from-orange-50/70 via-slate-50 to-blue-50/50 border-b border-gray-100 flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className={`w-10 h-10 rounded-xl ${srv.color} text-white flex items-center justify-center shadow-sm shrink-0`}>
+                        <Icon size={20} />
+                      </div>
+                      <h2 className="text-base sm:text-lg font-black text-[#1E3A5F] leading-snug">{srv.title}</h2>
                     </div>
-                    <span className="text-[11px] font-extrabold uppercase tracking-wider px-3 py-1 rounded-full bg-gray-100 text-gray-700">
+                    <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full bg-[#1E3A5F] text-white shrink-0">
                       {srv.badge}
                     </span>
                   </div>
-                  <h2 className="text-lg font-extrabold text-[#1E3A5F]">{srv.title}</h2>
-                  <p className="text-xs sm:text-sm text-gray-600 leading-relaxed">{srv.desc}</p>
-                  <ul className="space-y-2 pt-2 border-t border-gray-100">
-                    {srv.highlights.map((item) => (
-                      <li key={item} className="flex items-start gap-2 text-xs text-gray-700">
-                        <CheckCircle2 size={14} className="text-emerald-600 shrink-0 mt-0.5" />
-                        <span>{item}</span>
-                      </li>
-                    ))}
-                  </ul>
+                  <div className="p-6 space-y-4">
+                    <p className="text-xs sm:text-sm text-gray-600 leading-relaxed">{srv.desc}</p>
+                    <ul className="space-y-2 pt-3 border-t border-gray-100">
+                      {srv.highlights.map((item) => (
+                        <li key={item} className="flex items-start gap-2 text-xs text-gray-700">
+                          <CheckCircle2 size={14} className="text-emerald-600 shrink-0 mt-0.5" />
+                          <span>{item}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
                 </div>
               </div>
             )

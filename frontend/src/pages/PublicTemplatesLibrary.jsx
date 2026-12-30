@@ -58,7 +58,10 @@ export default function PublicTemplatesLibrary() {
           </div>
 
           <h1 className="text-3xl sm:text-5xl font-black text-[#1E3A5F] leading-tight tracking-tight">
-            WhatsApp Template Message Library
+            WhatsApp{' '}
+            <span className="bg-gradient-to-r from-[#F97316] to-amber-500 bg-clip-text text-transparent">
+              Template Message Library
+            </span>
           </h1>
 
           <p className="text-base sm:text-lg text-gray-600 max-w-2xl mx-auto">
@@ -167,29 +170,37 @@ export default function PublicTemplatesLibrary() {
               {filteredTemplates.map((tpl) => (
                 <div
                   key={tpl.name}
-                  className="bg-white rounded-2xl border border-gray-200 shadow-2xs hover:shadow-lg transition-all p-4 sm:p-5 flex flex-col justify-between min-w-0"
+                  className="bg-white rounded-2xl border border-gray-200 shadow-2xs hover:shadow-lg transition-all overflow-hidden flex flex-col justify-between min-w-0"
                 >
                   <div>
-                    <div className="flex items-start justify-between gap-2 mb-2">
-                      <h3 className="font-extrabold text-[#1E3A5F] text-sm sm:text-base">{tpl.title}</h3>
-                      <span className={`text-[10px] font-black uppercase px-2 py-0.5 rounded-full shrink-0 ${
+                    {/* Highlighted Top Title Strip */}
+                    <div className={`px-4 py-3 border-b flex items-center justify-between gap-2 ${
+                      tpl.category === 'MARKETING'
+                        ? 'bg-gradient-to-r from-orange-50 to-amber-50/70 border-orange-100'
+                        : 'bg-gradient-to-r from-blue-50 to-indigo-50/70 border-blue-100'
+                    }`}>
+                      <h3 className="font-black text-[#1E3A5F] text-sm sm:text-base leading-snug truncate">
+                        {tpl.title}
+                      </h3>
+                      <span className={`text-[10px] font-black uppercase px-2.5 py-0.5 rounded-full shrink-0 ${
                         tpl.category === 'MARKETING'
-                          ? 'bg-orange-100 text-orange-700'
-                          : 'bg-blue-100 text-blue-700'
+                          ? 'bg-[#F97316] text-white'
+                          : 'bg-[#1E3A5F] text-white'
                       }`}>
                         {tpl.category}
                       </span>
                     </div>
 
-                    <div className="flex items-center gap-1.5 mb-3">
-                      <span className="text-[10px] font-bold text-purple-700 bg-purple-50 border border-purple-100 px-2 py-0.5 rounded-full">
-                        {tpl.business_type}
-                      </span>
-                      <span className="text-[10px] font-mono text-gray-400 truncate">{tpl.name}</span>
-                    </div>
+                    <div className="p-4 sm:p-5 pb-0">
+                      <div className="flex items-center gap-1.5 mb-3">
+                        <span className="text-[10px] font-bold text-purple-700 bg-purple-50 border border-purple-100 px-2 py-0.5 rounded-full">
+                          {tpl.business_type}
+                        </span>
+                        <span className="text-[10px] font-mono text-gray-400 truncate">{tpl.name}</span>
+                      </div>
 
-                    {/* WhatsApp Bubble Preview */}
-                    <div className="bg-[#ECE5DD] rounded-xl p-3 mb-4">
+                      {/* WhatsApp Bubble Preview */}
+                      <div className="bg-[#ECE5DD] rounded-xl p-3 mb-4">
                       <div className="bg-white rounded-xl rounded-tl-none p-3 text-xs text-gray-800 shadow-2xs space-y-1.5">
                         {tpl.header_content && (
                           <p className="font-extrabold text-[#1E3A5F]">{tpl.header_content}</p>
@@ -208,10 +219,11 @@ export default function PublicTemplatesLibrary() {
                           </div>
                         )}
                       </div>
+                      </div>
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-2 pt-2 border-t border-gray-100">
+                  <div className="flex items-center gap-2 px-4 sm:px-5 py-3 bg-gray-50/70 border-t border-gray-100">
                     <button
                       type="button"
                       onClick={() => setPreviewTemplate(tpl)}

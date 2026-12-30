@@ -118,11 +118,11 @@ function HeroShowcase() {
   }, [])
 
   const sidebarItems = [
-    { id: 'dashboard', label: 'Dashboard', icon: '📊', clickable: false },
-    { id: 'inbox', label: 'Inbox', icon: '💬', clickable: false },
+    { id: 'dashboard', label: 'Dashboard', icon: '📊', clickable: true },
+    { id: 'inbox', label: 'Inbox', icon: '💬', badge: '3', clickable: true },
     { id: 'ai', label: 'AI Agent', icon: '🤖', clickable: true },
-    { id: 'contacts', label: 'Contacts', icon: '👥', clickable: false },
-    { id: 'templates', label: 'Templates', icon: '📋', clickable: false },
+    { id: 'contacts', label: 'Contacts', icon: '👥', clickable: true },
+    { id: 'templates', label: 'Templates', icon: '📋', clickable: true },
     { id: 'broadcast', label: 'Broadcast', icon: '📢', clickable: true },
     { id: 'team', label: 'Team Members', icon: '👤', badge: '5 SLOTS', clickable: true },
   ]
@@ -195,18 +195,22 @@ function HeroShowcase() {
           </div>
         </div>
 
-        {/* Mobile Mode Switcher */}
-        <div className="sm:hidden px-3 pt-2.5 pb-2 bg-slate-50 border-b border-gray-100 flex gap-1.5">
+        {/* Mobile Mode Switcher (All 7 Tabs) */}
+        <div className="sm:hidden px-3 pt-2.5 pb-2 bg-slate-50 border-b border-gray-100 flex overflow-x-auto gap-1.5">
           {[
-            { id: 'broadcast', label: '📢 Broadcast' },
+            { id: 'dashboard', label: '📊 Dashboard' },
+            { id: 'inbox', label: '💬 Inbox' },
             { id: 'ai', label: '🤖 AI Agent' },
-            { id: 'team', label: '👥 Team (5)' },
+            { id: 'contacts', label: '👥 Contacts' },
+            { id: 'templates', label: '📋 Templates' },
+            { id: 'broadcast', label: '📢 Broadcast' },
+            { id: 'team', label: '👤 Team' },
           ].map((t) => (
             <button
               key={t.id}
               type="button"
               onClick={() => setTab(t.id)}
-              className={`flex-1 py-2 px-2 rounded-xl text-[11px] font-bold transition-all ${
+              className={`shrink-0 py-1.5 px-2.5 rounded-xl text-[11px] font-bold transition-all ${
                 tab === t.id
                   ? 'bg-[#F97316] text-white shadow-sm'
                   : 'bg-white text-gray-600 border border-gray-200'
@@ -219,6 +223,173 @@ function HeroShowcase() {
 
         {/* Right Interactive Workspace Canvas */}
         <div className="sm:col-span-8 p-3.5 sm:p-4 bg-[#F8FAFC] space-y-3 min-h-[300px]">
+          {tab === 'dashboard' && (
+            <>
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <div className="text-xs sm:text-sm font-black text-[#1E3A5F]">Welcome, Rahul Sharma</div>
+                  <div className="text-[10px] text-gray-500">WhatsApp Number: +91 98765 43210</div>
+                </div>
+                <span className="text-[9px] font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full">
+                  ● Quality: HIGH
+                </span>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2.5">
+                {[
+                  { label: 'Messages Sent', val: '12,480', sub: '+18% this week', cls: 'border-orange-200 bg-orange-50/50 text-[#F97316]' },
+                  { label: 'Read Rate', val: '89.4%', sub: 'Meta Cloud API', cls: 'border-blue-200 bg-blue-50/50 text-[#2563EB]' },
+                  { label: 'Wallet Balance', val: '₹4,250', sub: '1,000 free chats/mo', cls: 'border-emerald-200 bg-emerald-50/50 text-emerald-700' },
+                  { label: 'AI Bot Replies', val: '342 / 500', sub: 'Growth Plan Quota', cls: 'border-amber-200 bg-amber-50/50 text-amber-700' },
+                ].map((k) => (
+                  <div key={k.label} className={`rounded-2xl border p-2.5 bg-white shadow-2xs ${k.cls.split(' ')[0]}`}>
+                    <div className="text-[9px] font-bold text-gray-500">{k.label}</div>
+                    <div className={`text-sm font-black mt-0.5 ${k.cls.split(' ')[2]}`}>{k.val}</div>
+                    <div className="text-[9px] text-gray-400 mt-0.5">{k.sub}</div>
+                  </div>
+                ))}
+              </div>
+
+              <div className="bg-white rounded-xl border border-gray-200 p-2.5 flex items-center justify-between text-[10px]">
+                <span className="font-bold text-[#1E3A5F]">Last Campaign: Festive Sale</span>
+                <span className="font-extrabold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">98.4% Delivered</span>
+              </div>
+            </>
+          )}
+
+          {tab === 'inbox' && (
+            <>
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <div className="text-xs sm:text-sm font-black text-[#1E3A5F]">Shared Team Inbox</div>
+                  <div className="text-[10px] text-gray-500">Live multi-agent WhatsApp support</div>
+                </div>
+                <span className="text-[9px] font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full">
+                  24h Window: 18h left
+                </span>
+              </div>
+
+              <div className="grid grid-cols-12 gap-2">
+                {/* Mini Chat List */}
+                <div className="col-span-5 bg-white rounded-2xl border border-gray-200 p-1.5 space-y-1">
+                  {[
+                    { name: 'Rahul Verma', msg: 'Order #8821 status?', active: true, time: 'Now' },
+                    { name: 'Priya Nair', msg: 'Share pricing PDF', active: false, time: '12m' },
+                    { name: 'Ananya Roy', msg: 'Payment done ✓', active: false, time: '1h' },
+                  ].map((c) => (
+                    <div
+                      key={c.name}
+                      className={`p-1.5 rounded-xl text-[10px] ${
+                        c.active ? 'bg-blue-50 border border-blue-200' : 'hover:bg-gray-50'
+                      }`}
+                    >
+                      <div className="flex justify-between font-bold text-[#1E3A5F]">
+                        <span className="truncate">{c.name}</span>
+                        <span className="text-[8px] text-gray-400">{c.time}</span>
+                      </div>
+                      <div className="text-[9px] text-gray-500 truncate">{c.msg}</div>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Chat Thread */}
+                <div className="col-span-7 bg-[#ECE5DD] rounded-2xl p-2 flex flex-col justify-between space-y-1.5 border border-black/5">
+                  <div className="space-y-1.5">
+                    <div className="bg-white rounded-xl rounded-tl-none p-2 text-[9px] text-gray-800 max-w-[90%] shadow-2xs">
+                      Hi, please share my order #8821 tracking link.
+                    </div>
+                    <div className="bg-[#d9fdd3] rounded-xl rounded-tr-none p-2 text-[9px] text-gray-900 max-w-[92%] ml-auto shadow-2xs">
+                      <span className="font-bold text-[#1E3A5F] block">Priya (Sales Agent)</span>
+                      Sure Rahul! Dispatched via BlueDart. Track here ↗
+                      <span className="block text-[8px] text-sky-600 text-right font-bold">✓✓ Read</span>
+                    </div>
+                  </div>
+                  <div className="bg-white rounded-xl px-2 py-1 text-[9px] text-gray-400 flex items-center justify-between border border-gray-200">
+                    <span>Type reply or /quick...</span>
+                    <span className="bg-[#F97316] text-white px-2 py-0.5 rounded-lg font-bold">Send</span>
+                  </div>
+                </div>
+              </div>
+            </>
+          )}
+
+          {tab === 'contacts' && (
+            <>
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <div className="text-xs sm:text-sm font-black text-[#1E3A5F]">Contacts &amp; Smart Segments</div>
+                  <div className="text-[10px] text-gray-500">2,450 verified contacts • Excel/CSV</div>
+                </div>
+                <span className="text-[9px] font-extrabold text-white bg-[#2563EB] px-2 py-1 rounded-lg">
+                  📢 Broadcast Segment
+                </span>
+              </div>
+
+              <div className="bg-white rounded-2xl border border-gray-200 overflow-hidden shadow-2xs">
+                <div className="px-3 py-2 bg-slate-50 border-b border-gray-100 flex items-center justify-between text-[9px] font-bold text-gray-500 uppercase">
+                  <span>Name &amp; Phone</span>
+                  <span>Tag / Custom Field</span>
+                </div>
+                <div className="divide-y divide-gray-100">
+                  {[
+                    { name: 'Rahul Sharma', phone: '919876543210', tag: 'VIP', field: 'City: Delhi' },
+                    { name: 'Priya Verma', phone: '918765432109', tag: 'Repeat Buyer', field: 'Order: ₹3,499' },
+                    { name: 'Aman Gupta', phone: '917654321098', tag: 'Website Lead', field: 'City: Mumbai' },
+                  ].map((c) => (
+                    <div key={c.phone} className="px-3 py-2 flex items-center justify-between text-[10px]">
+                      <div>
+                        <div className="font-bold text-[#1E3A5F]">{c.name}</div>
+                        <div className="text-[9px] font-mono text-gray-400">{c.phone}</div>
+                      </div>
+                      <div className="flex items-center gap-1">
+                        <span className="px-1.5 py-0.5 rounded-full bg-blue-50 text-[#2563EB] font-bold text-[8px]">{c.tag}</span>
+                        <span className="px-1.5 py-0.5 rounded-full bg-amber-50 text-amber-800 font-semibold text-[8px]">{c.field}</span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </>
+          )}
+
+          {tab === 'templates' && (
+            <>
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <div className="text-xs sm:text-sm font-black text-[#1E3A5F]">WhatsApp Message Templates</div>
+                  <div className="text-[10px] text-gray-500">50+ Ready Library &amp; Carousel Builder</div>
+                </div>
+                <span className="text-[9px] font-extrabold text-white bg-[#F97316] px-2.5 py-1 rounded-lg">
+                  + Create Template
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                {[
+                  { name: 'gw_ecom_order_confirmed', cat: 'UTILITY', body: 'Hi {{1}}, your order {{2}} is confirmed & being packed!' },
+                  { name: 'festive_mega_sale', cat: 'MARKETING', body: 'Hi {{1}}! Flat 30% OFF today only. Use code FEST30.' },
+                ].map((tpl) => (
+                  <div key={tpl.name} className="bg-white rounded-2xl border border-gray-200 p-2.5 space-y-1.5 shadow-2xs">
+                    <div className="flex items-center justify-between gap-1">
+                      <span className="text-[10px] font-black text-[#1E3A5F] truncate">{tpl.name}</span>
+                      <span className="text-[8px] font-bold bg-emerald-100 text-emerald-700 px-1.5 py-0.5 rounded-full shrink-0">
+                        ✓ Approved
+                      </span>
+                    </div>
+                    <span className={`inline-block text-[8px] font-black px-1.5 py-0.5 rounded ${
+                      tpl.cat === 'MARKETING' ? 'bg-orange-100 text-orange-700' : 'bg-blue-100 text-blue-700'
+                    }`}>
+                      {tpl.cat}
+                    </span>
+                    <div className="bg-[#ECE5DD] p-2 rounded-xl text-[9px] text-gray-800 leading-snug">
+                      {tpl.body}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
+
           {tab === 'broadcast' && (
             <>
               <div className="flex items-center justify-between gap-2">
